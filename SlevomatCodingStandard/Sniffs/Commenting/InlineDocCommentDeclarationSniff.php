@@ -24,6 +24,7 @@ use const T_COALESCE_EQUAL;
 use const T_COMMENT;
 use const T_CONST;
 use const T_DOC_COMMENT_OPEN_TAG;
+use const T_ENUM_CASE;
 use const T_EQUAL;
 use const T_FINAL;
 use const T_FN;
@@ -83,7 +84,7 @@ class InlineDocCommentDeclarationSniff implements Sniff
 
 			if (in_array(
 				$tokens[$pointerAfterCommentClosePointer]['code'],
-				[...array_values(Tokens::SCOPE_MODIFIERS), T_READONLY, T_FINAL, T_CONST],
+				[...array_values(Tokens::SCOPE_MODIFIERS), T_READONLY, T_FINAL, T_CONST, T_ENUM_CASE],
 				true,
 			)) {
 				return;
