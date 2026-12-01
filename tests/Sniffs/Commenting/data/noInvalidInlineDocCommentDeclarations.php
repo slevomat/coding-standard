@@ -209,3 +209,15 @@ class IntersectionAndGeneric
 	}
 
 }
+
+enum Salutation: string
+{
+
+	/** @var string Mister salutation */
+	case MISTER = 'M';
+
+	/** @var string */
+	#[Deprecated]
+	case MISS = 'F';
+
+}
