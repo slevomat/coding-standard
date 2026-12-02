@@ -47,6 +47,7 @@ use function strtolower;
 use function substr;
 use const T_DECLARE;
 use const T_DOC_COMMENT_OPEN_TAG;
+use const T_NAME_FULLY_QUALIFIED;
 use const T_NAMESPACE;
 use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_TAG;
@@ -366,6 +367,20 @@ class ReferenceUsedNamesOnlySniff implements Sniff
 								$parsedDocComment->getClosePointer(),
 								$fixedDocComment,
 							);
+						} elseif ($source === self::SOURCE_ATTRIBUTE) {
+							$namePointers = TokenHelper::findNextAll(
+								$phpcsFile,
+								T_NAME_FULLY_QUALIFIED,
+								$startPointer + 1,
+								$reference->getEndPointer(),
+							);
+							foreach ($namePointers as $namePointer) {
+								if ($tokens[$namePointer]['content'] !== $name) {
+									continue;
+								}
+
+								FixerHelper::replace($phpcsFile, $namePointer, substr($name, 1));
+							}
 						} else {
 							FixerHelper::replace(
 								$phpcsFile,

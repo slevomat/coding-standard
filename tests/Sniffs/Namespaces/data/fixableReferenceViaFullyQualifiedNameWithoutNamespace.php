@@ -47,3 +47,15 @@ class ConstantExpression
 {
 
 }
+
+#[\Attribute(\Attribute::TARGET_METHOD)]
+class Attributes
+{
+
+	#[\Override, \Some\Attribute('keep \Override text')]
+	public function __toString(): string
+	{
+
+	}
+
+}
