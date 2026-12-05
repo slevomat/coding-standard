@@ -23,6 +23,15 @@ class FooClass
 		}
 	}
 
+	public function returnsValueWithEarlyTermination()
+	{
+		if (true) {
+			return;
+		}
+
+		return true;
+	}
+
 	public function returnsGenerator(): \Generator
 	{
 		yield [];
