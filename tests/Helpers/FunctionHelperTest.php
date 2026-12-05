@@ -297,6 +297,7 @@ class FunctionHelperTest extends TestCase
 			['returnsValue', true],
 			['returnsVariable', true],
 			['returnsValueInCondition', true],
+			['returnsValueWithEarlyTermination', true],
 			['returnsGenerator', true],
 			['returnsGeneratorFrom', true],
 			['returnsGeneratorWithEarlyTermination', true],
