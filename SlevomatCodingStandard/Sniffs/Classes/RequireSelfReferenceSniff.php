@@ -84,6 +84,15 @@ class RequireSelfReferenceSniff implements Sniff
 				continue;
 			}
 
+			if (ReferencedNameHelper::isReferencedInString($phpcsFile, $referencedName)) {
+				$phpcsFile->addError(
+					'"self" for local reference is required.',
+					$referencedName->getStartPointer(),
+					self::CODE_REQUIRED_SELF_REFERENCE,
+				);
+				continue;
+			}
+
 			$fix = $phpcsFile->addFixableError(
 				'"self" for local reference is required.',
 				$referencedName->getStartPointer(),

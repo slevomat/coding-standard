@@ -528,7 +528,7 @@ class ReferenceUsedNamesOnlySniff implements Sniff
 				? sprintf('%s should not be referenced via a fallback global name, but via a use statement.', $label)
 				: sprintf('%s should not be referenced via a fully qualified name, but via a use statement.', $label);
 
-			if (!$canBeFixed) {
+			if (!$canBeFixed || ReferencedNameHelper::isReferencedInString($phpcsFile, $reference)) {
 				$phpcsFile->addError($errorMessage, $startPointer, $errorCode);
 				continue;
 			}
