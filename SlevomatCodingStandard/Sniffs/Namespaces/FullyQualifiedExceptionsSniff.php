@@ -113,6 +113,14 @@ class FullyQualifiedExceptionsSniff implements Sniff
 				continue;
 			}
 
+			if (ReferencedNameHelper::isReferencedInString($phpcsFile, $referencedName)) {
+				$phpcsFile->addError(sprintf(
+					'Exception %s should be referenced via a fully qualified name.',
+					$name,
+				), $pointer, self::CODE_NON_FULLY_QUALIFIED_EXCEPTION);
+				continue;
+			}
+
 			$fix = $phpcsFile->addFixableError(sprintf(
 				'Exception %s should be referenced via a fully qualified name.',
 				$name,

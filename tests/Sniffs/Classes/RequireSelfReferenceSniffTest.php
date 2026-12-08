@@ -27,6 +27,16 @@ class RequireSelfReferenceSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testReferenceInStringIsNotFixed(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireSelfReferenceInString.php');
+
+		self::assertSame(1, $report->getErrorCount());
+		self::assertSniffError($report, 12, RequireSelfReferenceSniff::CODE_REQUIRED_SELF_REFERENCE);
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testAnonymousClassesErrors(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireSelfReferenceAnonymousClassesErrors.php');

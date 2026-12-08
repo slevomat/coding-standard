@@ -601,6 +601,17 @@ class ReferenceUsedNamesOnlySniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testReferenceViaFullyQualifiedNameInStringIsNotFixed(): void
+	{
+		$report = self::checkFile(
+			__DIR__ . '/data/notFixableReferenceViaFullyQualifiedNameInString.php',
+			[],
+			[ReferenceUsedNamesOnlySniff::CODE_REFERENCE_VIA_FULLY_QUALIFIED_NAME],
+		);
+		self::assertSniffError($report, 10, ReferenceUsedNamesOnlySniff::CODE_REFERENCE_VIA_FULLY_QUALIFIED_NAME);
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testPartlyFixableReferenceViaFullyQualifiedName(): void
 	{
 		$report = self::checkFile(
