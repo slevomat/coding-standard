@@ -57,6 +57,17 @@ class ReferenceThrowableOnlySniffTest extends TestCase
 		self::assertSniffError($report, 27, ReferenceThrowableOnlySniff::CODE_REFERENCED_GENERAL_EXCEPTION);
 	}
 
+	public function testExceptionReferenceInStringIsNotFixed(): void
+	{
+		$report = self::checkFile(
+			__DIR__ . '/data/exceptionReferenceInString.php',
+			[],
+			[ReferenceThrowableOnlySniff::CODE_REFERENCED_GENERAL_EXCEPTION],
+		);
+		self::assertSniffError($report, 10, ReferenceThrowableOnlySniff::CODE_REFERENCED_GENERAL_EXCEPTION);
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testFixableExceptionReference(): void
 	{
 		$report = self::checkFile(

@@ -86,6 +86,15 @@ class ReferencedNameHelper
 	}
 
 	/**
+	 * Names found inside an interpolated string or heredoc share the pointer of the string token,
+	 * so a fixer that replaces the name would replace the whole string.
+	 */
+	public static function isReferencedInString(File $phpcsFile, ReferencedName $referencedName): bool
+	{
+		return self::isNeedParsedContent($phpcsFile->getTokens()[$referencedName->getStartPointer()]['code']);
+	}
+
+	/**
 	 * @return list<ReferencedName>
 	 */
 	private static function createAllReferencedNames(File $phpcsFile, int $openTagPointer): array

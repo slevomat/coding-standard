@@ -84,6 +84,16 @@ class FullyQualifiedExceptionsSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testNonFullyQualifiedExceptionInStringIsNotFixed(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/fullyQualifiedExceptionNameInString.php');
+
+		self::assertSame(1, $report->getErrorCount());
+		self::assertSniffError($report, 10, FullyQualifiedExceptionsSniff::CODE_NON_FULLY_QUALIFIED_EXCEPTION, 'ValidationException');
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testWithSpecialExceptionNames(): void
 	{
 		$report = self::checkFile(
