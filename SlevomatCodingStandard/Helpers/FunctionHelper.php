@@ -299,7 +299,9 @@ class FunctionHelper
 			}
 
 			$nextEffectiveTokenPointer = TokenHelper::findNextEffective($phpcsFile, $i + 1);
-			return $tokens[$nextEffectiveTokenPointer]['code'] !== T_SEMICOLON;
+			if ($tokens[$nextEffectiveTokenPointer]['code'] !== T_SEMICOLON) {
+				return true;
+			}
 		}
 
 		return false;
