@@ -92,6 +92,11 @@ class ReferenceThrowableOnlySniff implements Sniff
 				}
 			}
 
+			if (ReferencedNameHelper::isReferencedInString($phpcsFile, $referencedName)) {
+				$phpcsFile->addError($message, $referencedName->getStartPointer(), self::CODE_REFERENCED_GENERAL_EXCEPTION);
+				continue;
+			}
+
 			$fix = $phpcsFile->addFixableError(
 				$message,
 				$referencedName->getStartPointer(),
