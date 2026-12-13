@@ -104,3 +104,11 @@ function () {
 	// Comment before return
 	return false;
 };
+
+function ($a, $b, $c) {
+	if ($a ?? $b === $c) {
+		return true;
+	}
+
+	return false;
+};
