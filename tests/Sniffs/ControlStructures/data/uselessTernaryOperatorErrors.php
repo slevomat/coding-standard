@@ -66,3 +66,27 @@ function ($request) {
 
 	return $withFiles;
 };
+
+function ($a, $b) {
+	return in_array($a, [1, 2], true) && $b ? false : true;
+};
+
+function ($a, $b) {
+	$string = 'a';
+	$string .= $a === $b ? false : true;
+	echo $a === $b ? false : true;
+	if ($a) {
+		$b = fn () => $a === $b ? false : true;
+	}
+	$a === $b ? false : true;
+
+	return $a === $b ? ['a' => $a, 'b' => foo($a, $b) > 1 ? false : true] : $b;
+};
+
+function ($a, $b, $c) {
+	return $a ?? $b === $c ? true : false;
+};
+
+function ($a, $b) {
+	return $a->{'b'} === $b ? false : true;
+};
