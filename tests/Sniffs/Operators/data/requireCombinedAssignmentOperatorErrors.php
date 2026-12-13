@@ -37,4 +37,16 @@ class Whatever extends Something implements Anything
 		$b[0] = $b[0] | $variable;
 	}
 
+	public function otherOperatorsInOperand($a, $b, $c)
+	{
+		$a = $a . ($b ? 1 : 2);
+		$a = $a + foo($b === $c);
+		$a = $a . [$b && $c][0];
+		$a = $a . $b . $c;
+		$a = $a & $b === $c;
+		if (($a = $a + $b) && $c) {
+			return;
+		}
+	}
+
 }
