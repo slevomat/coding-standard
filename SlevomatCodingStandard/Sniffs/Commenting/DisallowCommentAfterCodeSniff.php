@@ -11,7 +11,9 @@ use SlevomatCodingStandard\Helpers\IndentationHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_key_exists;
 use function in_array;
+use function rtrim;
 use function strlen;
+use function strspn;
 use function substr;
 use const T_CLOSE_CURLY_BRACKET;
 use const T_CLOSURE;
@@ -19,6 +21,8 @@ use const T_DOC_COMMENT_OPEN_TAG;
 use const T_ELSE;
 use const T_ELSEIF;
 use const T_OPEN_CURLY_BRACKET;
+use const T_OPEN_TAG;
+use const T_OPEN_TAG_WITH_ECHO;
 use const T_WHITESPACE;
 
 class DisallowCommentAfterCodeSniff implements Sniff
@@ -87,6 +91,12 @@ class DisallowCommentAfterCodeSniff implements Sniff
 
 		$indentation = IndentationHelper::getIndentation($phpcsFile, $firstNonWhitespacePointerOnLine);
 		$firstPointerOnLine = TokenHelper::findFirstTokenOnLine($phpcsFile, $firstNonWhitespacePointerOnLine);
+		$openTagPointer = TokenHelper::findPrevious(
+			$phpcsFile,
+			[T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO],
+			$commentPointer - 1,
+			$firstPointerOnLine,
+		);
 
 		$phpcsFile->fixer->beginChangeset();
 
@@ -117,6 +127,19 @@ class DisallowCommentAfterCodeSniff implements Sniff
 			$prevLineIndentation = IndentationHelper::getIndentation($phpcsFile, $firstNonWhitespacePointerOnNonStringTokenLine);
 			FixerHelper::addBefore($phpcsFile, $firstTokenOnNonStringTokenLine, $prevLineIndentation . $commentContent);
 			$phpcsFile->fixer->addNewline($firstNonWhiteSpacePointerBeforeComment);
+		} elseif ($openTagPointer !== null) {
+			// The comment has to stay inside of the PHP code
+			$lineContent = TokenHelper::getContent($phpcsFile, $firstPointerOnLine, $openTagPointer);
+			$lineIndentation = substr($lineContent, 0, strspn($lineContent, " \t"));
+			$openTagContent = rtrim($tokens[$openTagPointer]['content']) . $phpcsFile->eolChar . $lineIndentation . $commentContent;
+
+			if ($firstNonWhiteSpacePointerBeforeComment !== $openTagPointer) {
+				$openTagContent .= $lineIndentation;
+				FixerHelper::removeWhitespaceAfter($phpcsFile, $openTagPointer);
+				$phpcsFile->fixer->addNewline($firstNonWhiteSpacePointerBeforeComment);
+			}
+
+			FixerHelper::replace($phpcsFile, $openTagPointer, $openTagContent);
 		} else {
 			FixerHelper::addBefore($phpcsFile, $firstPointerOnLine, $indentation . $commentContent);
 			$phpcsFile->fixer->addNewline($firstNonWhiteSpacePointerBeforeComment);

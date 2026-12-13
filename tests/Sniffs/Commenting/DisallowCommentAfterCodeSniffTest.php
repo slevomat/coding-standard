@@ -26,4 +26,17 @@ class DisallowCommentAfterCodeSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testWithOpenTagErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/disallowCommentAfterCodeWithOpenTagErrors.php');
+
+		self::assertSame(8, $report->getErrorCount());
+
+		foreach ([1, 8, 9, 11, 13, 15, 17, 18] as $line) {
+			self::assertSniffError($report, $line, DisallowCommentAfterCodeSniff::CODE_DISALLOWED_COMMENT_AFTER_CODE);
+		}
+
+		self::assertAllFixedInFile($report);
+	}
+
 }
