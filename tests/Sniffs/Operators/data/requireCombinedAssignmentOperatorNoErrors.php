@@ -57,5 +57,16 @@ CODE;
 CODE;
 	}
 
-}
+	public function operatorsWithLowerPrecedence($a, $b, $c)
+	{
+		$a = $a - $b ? 1 : 2;
+		$a = $a . $b ?: 'c';
+		$a = $a + $b > $c;
+		$a = $a . $b === 'ab';
+		$a = $a - $b && $c;
+		$a = $a & $b || $c;
+		$a = $a * $b . 'c';
+		$a = $a . foo([$b, $c]) !== '';
+	}
 
+}
