@@ -78,3 +78,8 @@ new \Full\Qualified\SomeClass()->method();
 new $variable()->method();
 new static()->method();
 new self()->method();
+
+new ($object->getClassName());
+new (trim(' Foo '));
+new ('Foo' . bar());
+new (Foo::getClassName())($a);

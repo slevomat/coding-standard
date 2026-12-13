@@ -17,9 +17,9 @@ class NewWithoutParenthesesSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/newWithoutParenthesesErrors.php');
 
-		self::assertSame(20, $report->getErrorCount());
+		self::assertSame(23, $report->getErrorCount());
 
-		foreach ([3, 9, 17, 22, 25, 27, 28, 29, 32, 35, 38, 40, 42, 43, 45, 47, 52] as $line) {
+		foreach ([3, 9, 17, 22, 25, 27, 28, 29, 32, 35, 38, 40, 42, 43, 45, 47, 52, 55, 57] as $line) {
 			self::assertSniffError($report, $line, NewWithoutParenthesesSniff::CODE_USELESS_PARENTHESES);
 		}
 
