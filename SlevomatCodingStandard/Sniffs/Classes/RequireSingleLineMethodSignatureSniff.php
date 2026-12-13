@@ -4,13 +4,16 @@ namespace SlevomatCodingStandard\Sniffs\Classes;
 
 use Exception;
 use PHP_CodeSniffer\Files\File;
+use SlevomatCodingStandard\Helpers\CommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\StringHelper;
+use SlevomatCodingStandard\Helpers\TokenHelper;
 use function count;
 use function preg_match;
 use function sprintf;
+use function strpos;
 
 class RequireSingleLineMethodSignatureSniff extends AbstractMethodSignature
 {
@@ -47,7 +50,25 @@ class RequireSingleLineMethodSignatureSniff extends AbstractMethodSignature
 			return;
 		}
 
+		$commentPointers = TokenHelper::findNextAll(
+			$phpcsFile,
+			TokenHelper::INLINE_COMMENT_TOKEN_CODES,
+			$signatureStartPointer,
+			$signatureEndPointer,
+		);
+		foreach ($commentPointers as $commentPointer) {
+			if (CommentHelper::isLineComment($phpcsFile, $commentPointer)) {
+				return;
+			}
+		}
+
 		$signature = $this->getSignature($phpcsFile, $signatureStartPointer, $signatureEndPointer);
+
+		// Multi-line string or comment
+		if (strpos($signature, $phpcsFile->eolChar) !== false) {
+			return;
+		}
+
 		$methodName = FunctionHelper::getName($phpcsFile, $methodPointer);
 
 		if (

@@ -15,3 +15,12 @@ interface B
 
 	public function someMethodWithNoReturnType(int $abc, string $efg);
 }
+
+class C
+{
+	public function withSpacesInString(string $a = 'Foo ( bar )', string $b = "( ") {
+	}
+
+	public function withComment(#[Foo] int $a, /* Comment */ /** @var int */ int $b) {
+	}
+}

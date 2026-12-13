@@ -5,15 +5,15 @@ namespace SlevomatCodingStandard\Sniffs\Classes;
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use SlevomatCodingStandard\Helpers\TokenHelper;
-use function assert;
-use function is_string;
-use function preg_replace;
-use function rtrim;
-use function sprintf;
-use function str_replace;
+use function in_array;
+use function strpos;
+use function substr;
+use const T_CLOSE_PARENTHESIS;
+use const T_DOC_COMMENT_WHITESPACE;
 use const T_FUNCTION;
 use const T_OPEN_CURLY_BRACKET;
 use const T_SEMICOLON;
+use const T_WHITESPACE;
 
 /**
  * @internal
@@ -50,12 +50,25 @@ abstract class AbstractMethodSignature implements Sniff
 
 	protected function getSignature(File $phpcsFile, int $signatureStartPointer, int $signatureEndPointer): string
 	{
-		$signature = TokenHelper::getContent($phpcsFile, $signatureStartPointer, $signatureEndPointer);
-		$signature = preg_replace(sprintf('~%s[ \t]*~', $phpcsFile->eolChar), ' ', $signature);
-		assert(is_string($signature));
+		$tokens = $phpcsFile->getTokens();
 
-		$signature = str_replace(['( ', ' )'], ['(', ')'], $signature);
-		$signature = rtrim($signature);
+		$signature = '';
+		$whitespace = '';
+
+		for ($i = $signatureStartPointer; $i <= $signatureEndPointer; $i++) {
+			if (in_array($tokens[$i]['code'], [T_WHITESPACE, T_DOC_COMMENT_WHITESPACE], true)) {
+				$whitespace .= $tokens[$i]['content'];
+				continue;
+			}
+
+			$isAfterParenthesisOpener = substr($signature, -1) === '(';
+			if (!$isAfterParenthesisOpener && $tokens[$i]['code'] !== T_CLOSE_PARENTHESIS) {
+				$signature .= strpos($whitespace, $phpcsFile->eolChar) === false ? $whitespace : ' ';
+			}
+
+			$signature .= $tokens[$i]['content'];
+			$whitespace = '';
+		}
 
 		return $signature;
 	}
