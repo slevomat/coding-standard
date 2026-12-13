@@ -17,7 +17,7 @@ class UselessTernaryOperatorSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/uselessTernaryOperatorErrors.php');
 
-		self::assertSame(18, $report->getErrorCount());
+		self::assertSame(26, $report->getErrorCount());
 
 		self::assertSniffError($report, 4, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
 		self::assertSniffError($report, 8, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
@@ -37,6 +37,14 @@ class UselessTernaryOperatorSniffTest extends TestCase
 		self::assertSniffError($report, 79, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
 		self::assertSniffError($report, 83, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
 		self::assertSniffError($report, 87, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 91, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 96, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 97, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 99, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 101, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 103, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 107, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
+		self::assertSniffError($report, 111, UselessTernaryOperatorSniff::CODE_USELESS_TERNARY_OPERATOR);
 
 		self::assertAllFixedInFile($report);
 	}

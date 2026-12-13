@@ -24,3 +24,7 @@ function ($a) {
 function ($a) {
 	return true ?: $a;
 };
+
+function ($a, $b) {
+	return $a ?: $b ?: true;
+};
