@@ -54,3 +54,32 @@ function thisSniffOnlyAppliesToMethodsSoFunctionShouldBeIgnored(
 	\DateTimeImmutable $andAnotherLongNameOverThere
 ) : void {
 }
+
+class C
+{
+	public function withLineComment(
+		int $a, // Comment
+		int $b
+	) {
+	}
+
+	public function withHashComment(
+		#[Foo]
+		int $a,
+		# Comment
+		int $b
+	) {
+	}
+
+	public function withPhpcsComment(
+		int $a, // phpcs:ignore
+		int $b
+	) {
+	}
+
+	public function withMultiLineString(
+		string $a = 'a
+			b'
+	) {
+	}
+}
