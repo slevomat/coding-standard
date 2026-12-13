@@ -3,27 +3,44 @@
 namespace SlevomatCodingStandard\Helpers;
 
 use PHP_CodeSniffer\Files\File;
+use PHP_CodeSniffer\Util\Tokens;
+use function array_key_exists;
+use function array_merge;
 use function count;
 use function in_array;
+use const T_ANON_CLASS;
 use const T_CASE;
+use const T_CLOSE_CURLY_BRACKET;
 use const T_CLOSE_PARENTHESIS;
 use const T_CLOSE_SHORT_ARRAY;
 use const T_CLOSE_SQUARE_BRACKET;
+use const T_CLOSE_TAG;
+use const T_CLOSURE;
 use const T_COALESCE;
 use const T_COLON;
 use const T_COMMA;
 use const T_DOUBLE_ARROW;
-use const T_EQUAL;
+use const T_ECHO;
+use const T_FN_ARROW;
 use const T_INLINE_ELSE;
 use const T_INLINE_THEN;
+use const T_LOGICAL_AND;
+use const T_LOGICAL_OR;
+use const T_LOGICAL_XOR;
+use const T_MATCH;
+use const T_MATCH_ARROW;
+use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_PARENTHESIS;
 use const T_OPEN_SHORT_ARRAY;
 use const T_OPEN_SQUARE_BRACKET;
 use const T_OPEN_TAG;
 use const T_OPEN_TAG_WITH_ECHO;
+use const T_PRINT;
 use const T_RETURN;
 use const T_SEMICOLON;
 use const T_THROW;
+use const T_YIELD;
+use const T_YIELD_FROM;
 
 /**
  * @internal
@@ -86,30 +103,38 @@ class TernaryOperatorHelper
 		$tokens = $phpcsFile->getTokens();
 
 		$pointerBeforeCondition = $inlineThenPointer;
-		do {
-			$pointerBeforeCondition = TokenHelper::findPrevious(
-				$phpcsFile,
-				[T_EQUAL, T_DOUBLE_ARROW, T_COMMA, T_RETURN, T_THROW, T_CASE, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_OPEN_SQUARE_BRACKET, T_OPEN_SHORT_ARRAY, T_OPEN_PARENTHESIS],
-				$pointerBeforeCondition - 1,
-			);
+		$nestedTernaryOperatorsCount = 0;
 
+		while ($pointerBeforeCondition > 0) {
+			$pointerBeforeCondition--;
+			$token = $tokens[$pointerBeforeCondition];
+
+			// Skip content of parentheses, arrays, closures and so on
+			$openerPointer = $token['parenthesis_opener'] ?? $token['bracket_opener'] ?? null;
 			if (
-				in_array($tokens[$pointerBeforeCondition]['code'], [T_OPEN_SQUARE_BRACKET, T_OPEN_SHORT_ARRAY], true)
-				&& $tokens[$pointerBeforeCondition]['bracket_closer'] < $inlineThenPointer
+				$openerPointer !== null
+				&& $openerPointer < $pointerBeforeCondition
+				&& !self::isEndOfStatement($phpcsFile, $pointerBeforeCondition)
 			) {
+				$pointerBeforeCondition = $openerPointer;
 				continue;
 			}
 
-			if (
-				$tokens[$pointerBeforeCondition]['code'] === T_OPEN_PARENTHESIS
-				&& $tokens[$pointerBeforeCondition]['parenthesis_closer'] < $inlineThenPointer
-			) {
+			// "?:" in "$a ?: $b ? 1 : 2" is part of the condition
+			if ($token['code'] === T_INLINE_ELSE) {
+				$nestedTernaryOperatorsCount++;
 				continue;
 			}
 
-			break;
+			if ($token['code'] === T_INLINE_THEN && $nestedTernaryOperatorsCount > 0) {
+				$nestedTernaryOperatorsCount--;
+				continue;
+			}
 
-		} while (true);
+			if (in_array($token['code'], self::getTokenCodesBeforeCondition(), true)) {
+				break;
+			}
+		}
 
 		return TokenHelper::findNextEffective($phpcsFile, $pointerBeforeCondition + 1);
 	}
@@ -184,6 +209,57 @@ class TernaryOperatorHelper
 		}
 
 		return TokenHelper::findPreviousEffective($phpcsFile, count($tokens) - 1);
+	}
+
+	private static function isEndOfStatement(File $phpcsFile, int $pointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		if ($tokens[$pointer]['code'] !== T_CLOSE_CURLY_BRACKET) {
+			return false;
+		}
+
+		if (!array_key_exists('scope_condition', $tokens[$pointer])) {
+			return false;
+		}
+
+		return !in_array($tokens[$tokens[$pointer]['scope_condition']]['code'], [T_ANON_CLASS, T_CLOSURE, T_MATCH], true);
+	}
+
+	/**
+	 * @return array<int|string, int|string>
+	 */
+	private static function getTokenCodesBeforeCondition(): array
+	{
+		return array_merge(
+			Tokens::ASSIGNMENT_TOKENS,
+			[
+				T_CASE,
+				T_CLOSE_CURLY_BRACKET,
+				T_CLOSE_TAG,
+				T_COLON,
+				T_COMMA,
+				T_ECHO,
+				T_FN_ARROW,
+				T_INLINE_THEN,
+				T_LOGICAL_AND,
+				T_LOGICAL_OR,
+				T_LOGICAL_XOR,
+				T_MATCH_ARROW,
+				T_OPEN_CURLY_BRACKET,
+				T_OPEN_PARENTHESIS,
+				T_OPEN_SHORT_ARRAY,
+				T_OPEN_SQUARE_BRACKET,
+				T_OPEN_TAG,
+				T_OPEN_TAG_WITH_ECHO,
+				T_PRINT,
+				T_RETURN,
+				T_SEMICOLON,
+				T_THROW,
+				T_YIELD,
+				T_YIELD_FROM,
+			],
+		);
 	}
 
 }

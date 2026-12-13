@@ -59,3 +59,9 @@ class Whatever
 	}
 
 }
+
+function ($a, $b) {
+	$string = 'a';
+	$string .= $a ? $a : 'b';
+	echo $b ? $b : 'b';
+};
