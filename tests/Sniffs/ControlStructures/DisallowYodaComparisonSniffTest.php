@@ -36,4 +36,17 @@ class DisallowYodaComparisonSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testInTemplate(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/disallowYodaComparisonInTemplateErrors.php');
+
+		self::assertSame(4, $report->getErrorCount());
+
+		foreach ([4, 6, 7, 9] as $line) {
+			self::assertSniffError($report, $line, DisallowYodaComparisonSniff::CODE_DISALLOWED_YODA_COMPARISON);
+		}
+
+		self::assertAllFixedInFile($report);
+	}
+
 }

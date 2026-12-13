@@ -47,4 +47,17 @@ class RequireYodaComparisonSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testInTemplate(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireYodaComparisonInTemplateErrors.php');
+
+		self::assertSame(5, $report->getErrorCount());
+
+		foreach ([3, 4, 6, 7, 9] as $line) {
+			self::assertSniffError($report, $line, RequireYodaComparisonSniff::CODE_REQUIRED_YODA_COMPARISON);
+		}
+
+		self::assertAllFixedInFile($report);
+	}
+
 }
