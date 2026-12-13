@@ -9,17 +9,26 @@ use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\IdentificatorHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_key_exists;
+use function array_merge;
+use function count;
 use function in_array;
 use function sprintf;
 use const T_BITWISE_AND;
 use const T_BITWISE_OR;
 use const T_BITWISE_XOR;
+use const T_BOOLEAN_AND;
+use const T_BOOLEAN_OR;
+use const T_CLOSE_PARENTHESIS;
+use const T_CLOSE_SHORT_ARRAY;
 use const T_CLOSE_SQUARE_BRACKET;
+use const T_CLOSE_TAG;
+use const T_COMMA;
 use const T_CONSTANT_ENCAPSED_STRING;
 use const T_DIVIDE;
 use const T_DNUMBER;
 use const T_DOUBLE_QUOTED_STRING;
 use const T_EQUAL;
+use const T_INLINE_THEN;
 use const T_LNUMBER;
 use const T_MINUS;
 use const T_MODULUS;
@@ -117,6 +126,10 @@ class RequireCombinedAssignmentOperatorSniff implements Sniff
 			return;
 		}
 
+		if ($this->isFollowedByOperatorWithLowerPrecedence($phpcsFile, $operatorPointer)) {
+			return;
+		}
+
 		$errorMessage = sprintf(
 			'Use "%s" operator instead of "=" and "%s".',
 			$operators[$tokens[$operatorPointer]['code']],
@@ -140,6 +153,44 @@ class RequireCombinedAssignmentOperatorSniff implements Sniff
 		FixerHelper::change($phpcsFile, $equalPointer, $operatorPointer, $operators[$tokens[$operatorPointer]['code']]);
 
 		$phpcsFile->fixer->endChangeset();
+	}
+
+	/**
+	 * "$a = $a - $b ? 1 : 2" is "$a = ($a - $b) ? 1 : 2", but "$a -= $b ? 1 : 2" is "$a -= ($b ? 1 : 2)"
+	 */
+	private function isFollowedByOperatorWithLowerPrecedence(File $phpcsFile, int $operatorPointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		$operatorsWithLowerPrecedence = [T_BOOLEAN_AND, T_BOOLEAN_OR, T_INLINE_THEN];
+
+		if (!in_array($tokens[$operatorPointer]['code'], [T_BITWISE_AND, T_BITWISE_OR, T_BITWISE_XOR], true)) {
+			$operatorsWithLowerPrecedence = array_merge($operatorsWithLowerPrecedence, Tokens::COMPARISON_TOKENS);
+
+			if ($tokens[$operatorPointer]['code'] !== T_STRING_CONCAT) {
+				$operatorsWithLowerPrecedence[] = T_STRING_CONCAT;
+			}
+		}
+
+		$tokensCount = count($tokens);
+		for ($i = $operatorPointer + 1; $i < $tokensCount; $i++) {
+			if (in_array($tokens[$i]['code'], $operatorsWithLowerPrecedence, true)) {
+				return true;
+			}
+
+			if (in_array(
+				$tokens[$i]['code'],
+				[T_CLOSE_PARENTHESIS, T_CLOSE_SHORT_ARRAY, T_COMMA, T_SEMICOLON, T_CLOSE_TAG],
+				true,
+			)) {
+				break;
+			}
+
+			// Skip content of parentheses and arrays
+			$i = $tokens[$i]['parenthesis_closer'] ?? $tokens[$i]['bracket_closer'] ?? $i;
+		}
+
+		return false;
 	}
 
 }

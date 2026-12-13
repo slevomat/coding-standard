@@ -3,6 +3,7 @@
 namespace SlevomatCodingStandard\Sniffs\Operators;
 
 use SlevomatCodingStandard\Sniffs\TestCase;
+use function range;
 
 class RequireCombinedAssignmentOperatorSniffTest extends TestCase
 {
@@ -17,7 +18,7 @@ class RequireCombinedAssignmentOperatorSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireCombinedAssignmentOperatorErrors.php');
 
-		self::assertSame(21, $report->getErrorCount());
+		self::assertSame(27, $report->getErrorCount());
 
 		self::assertSniffError(
 			$report,
@@ -100,6 +101,10 @@ class RequireCombinedAssignmentOperatorSniffTest extends TestCase
 		self::assertSniffError($report, 28, RequireCombinedAssignmentOperatorSniff::CODE_REQUIRED_COMBINED_ASSIGNMENT_OPERATOR);
 		self::assertSniffError($report, 30, RequireCombinedAssignmentOperatorSniff::CODE_REQUIRED_COMBINED_ASSIGNMENT_OPERATOR);
 		self::assertSniffError($report, 31, RequireCombinedAssignmentOperatorSniff::CODE_REQUIRED_COMBINED_ASSIGNMENT_OPERATOR);
+
+		foreach (range(42, 47) as $line) {
+			self::assertSniffError($report, $line, RequireCombinedAssignmentOperatorSniff::CODE_REQUIRED_COMBINED_ASSIGNMENT_OPERATOR);
+		}
 
 		// Not fixable
 		self::assertSniffError($report, 36, RequireCombinedAssignmentOperatorSniff::CODE_REQUIRED_COMBINED_ASSIGNMENT_OPERATOR);
