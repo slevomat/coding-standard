@@ -25,6 +25,7 @@ use const T_BOOLEAN_OR;
 use const T_CASE;
 use const T_CLOSE_PARENTHESIS;
 use const T_CLOSE_SHORT_ARRAY;
+use const T_CLOSE_TAG;
 use const T_COALESCE;
 use const T_COLON;
 use const T_COMMA;
@@ -37,6 +38,7 @@ use const T_DOUBLE_COLON;
 use const T_FALSE;
 use const T_FN_ARROW;
 use const T_INLINE_ELSE;
+use const T_INLINE_HTML;
 use const T_INLINE_THEN;
 use const T_INT_CAST;
 use const T_LNUMBER;
@@ -50,6 +52,7 @@ use const T_OBJECT_CAST;
 use const T_OPEN_PARENTHESIS;
 use const T_OPEN_SHORT_ARRAY;
 use const T_OPEN_TAG;
+use const T_OPEN_TAG_WITH_ECHO;
 use const T_PLUS;
 use const T_RETURN;
 use const T_SEMICOLON;
@@ -329,6 +332,9 @@ class YodaHelper
 				T_BOOLEAN_OR => true,
 				T_SEMICOLON => true,
 				T_OPEN_TAG => true,
+				T_OPEN_TAG_WITH_ECHO => true,
+				T_CLOSE_TAG => true,
+				T_INLINE_HTML => true,
 				T_INLINE_THEN => true,
 				T_INLINE_ELSE => true,
 				T_LOGICAL_AND => true,
