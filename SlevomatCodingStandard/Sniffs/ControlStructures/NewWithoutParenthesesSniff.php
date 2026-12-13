@@ -49,6 +49,10 @@ class NewWithoutParenthesesSniff implements Sniff
 			return;
 		}
 
+		if ($tokens[$nextPointer]['code'] === T_OPEN_PARENTHESIS) {
+			$nextPointer = $tokens[$nextPointer]['parenthesis_closer'];
+		}
+
 		$parenthesisOpenerPointer = $nextPointer + 1;
 		do {
 			/** @var int $parenthesisOpenerPointer */
