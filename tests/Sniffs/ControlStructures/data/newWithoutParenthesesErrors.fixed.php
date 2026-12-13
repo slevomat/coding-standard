@@ -1,4 +1,4 @@
-<?php
+<?php // lint >= 8.0
 
 $foo = new \DateTimeImmutable;
 
@@ -50,3 +50,7 @@ if (new stdClass) {
 $aaa = [
 	(string) new stdClass => new stdClass
 ];
+
+new ($object->getClassName());
+
+$a = [new (Foo::class), new Bar];
