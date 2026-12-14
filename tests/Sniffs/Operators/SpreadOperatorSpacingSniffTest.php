@@ -47,4 +47,14 @@ class SpreadOperatorSpacingSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testFirstClassCallableNoErrors(): void
+	{
+		$filePath = __DIR__ . '/data/spreadOperatorSpacingFirstClassCallableNoErrors.php';
+
+		self::assertNoSniffErrorInFile(self::checkFile($filePath));
+		self::assertNoSniffErrorInFile(self::checkFile($filePath, [
+			'spacesCountAfterOperator' => 2,
+		]));
+	}
+
 }

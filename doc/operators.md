@@ -28,6 +28,8 @@ Reports `++` and `--` operators not used standalone.
 
 Enforces configurable number of spaces after the `...` operator.
 
+Whitespace is unaffected in first-class callables and partial application, e.g. `strlen( ... )` and `foo( 1, ... )`.
+
 Sniff provides the following settings:
 
 * `spacesCountAfterOperator`: the number of spaces after the `...` operator.
