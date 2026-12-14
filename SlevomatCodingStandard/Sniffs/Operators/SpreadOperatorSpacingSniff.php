@@ -10,6 +10,7 @@ use SlevomatCodingStandard\Helpers\TokenHelper;
 use function sprintf;
 use function str_repeat;
 use function strlen;
+use const T_CLOSE_PARENTHESIS;
 use const T_ELLIPSIS;
 
 class SpreadOperatorSpacingSniff implements Sniff
@@ -34,6 +35,11 @@ class SpreadOperatorSpacingSniff implements Sniff
 		$this->spacesCountAfterOperator = SniffSettingsHelper::normalizeInteger($this->spacesCountAfterOperator);
 
 		$pointerAfterWhitespace = TokenHelper::findNextNonWhitespace($phpcsFile, $spreadOperatorPointer + 1);
+
+		// There is no operand to space from in first-class callables and partial application, e.g. `foo( ... )`, `foo( 1, ... )`
+		if ($phpcsFile->getTokens()[$pointerAfterWhitespace]['code'] === T_CLOSE_PARENTHESIS) {
+			return;
+		}
 
 		$whitespace = TokenHelper::getContent($phpcsFile, $spreadOperatorPointer + 1, $pointerAfterWhitespace - 1);
 
