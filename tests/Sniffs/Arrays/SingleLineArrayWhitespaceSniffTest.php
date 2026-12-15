@@ -19,7 +19,7 @@ class SingleLineArrayWhitespaceSniffTest extends TestCase
 			'enableEmptyArrayCheck' => true,
 		]);
 
-		self::assertSame(16, $report->getErrorCount());
+		self::assertSame(25, $report->getErrorCount());
 
 		self::assertSniffError($report, 3, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_COMMA, '1 found');
 		self::assertSniffError($report, 3, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_COMMA, '2 found');
@@ -37,6 +37,16 @@ class SingleLineArrayWhitespaceSniffTest extends TestCase
 		self::assertSniffError($report, 8, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_ARRAY_CLOSE, '1 found');
 		self::assertSniffError($report, 9, SingleLineArrayWhitespaceSniff::CODE_SPACE_IN_EMPTY_ARRAY);
 		self::assertCount(4, $report->getErrors()[8]);
+
+		self::assertSniffError($report, 12, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_COMMA, '0 found');
+		self::assertSniffError($report, 13, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_ARRAY_OPEN, '1 found');
+		self::assertSniffError($report, 13, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_COMMA, '1 found');
+		self::assertSniffError($report, 13, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_ARRAY_CLOSE, '1 found');
+		self::assertSniffError($report, 15, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_COMMA, '2 found');
+		self::assertSniffError($report, 20, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_COMMA, '0 found');
+		self::assertSniffError($report, 21, SingleLineArrayWhitespaceSniff::CODE_SPACE_AFTER_ARRAY_OPEN, '1 found');
+		self::assertSniffError($report, 21, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_COMMA, '1 found');
+		self::assertSniffError($report, 21, SingleLineArrayWhitespaceSniff::CODE_SPACE_BEFORE_ARRAY_CLOSE, '1 found');
 
 		self::assertAllFixedInFile($report);
 	}
