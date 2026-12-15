@@ -46,7 +46,7 @@ class SingleLineArrayWhitespaceSniff implements Sniff
 
 		// Check only single-line arrays.
 		if ($tokens[$arrayOpenerPointer]['line'] !== $tokens[$arrayCloserPointer]['line']) {
-			return $arrayCloserPointer;
+			return $arrayOpenerPointer + 1;
 		}
 
 		$pointerContent = TokenHelper::findNextNonWhitespace($phpcsFile, $arrayOpenerPointer + 1, $arrayCloserPointer + 1);
