@@ -74,11 +74,20 @@ class AttributeAndTargetSpacingSniff implements Sniff
 				: sprintf('Expected %1$d blank lines between attribute and its target, found %2$d.', $this->linesCount, $actualLinesCount);
 		}
 
-		$fix = $phpcsFile->addFixableError(
+		$errorParameters = [
 			$errorMessage,
 			$attributeOpenerPointer,
 			self::CODE_INCORRECT_LINES_COUNT_BETWEEN_ATTRIBUTE_AND_TARGET,
-		);
+		];
+
+		$firstTokenOnLine = TokenHelper::findFirstTokenOnLine($phpcsFile, $pointerAfter);
+
+		if (!$areOnSameLine && TokenHelper::findNext($phpcsFile, T_COMMENT, $attributeCloserPointer + 1, $firstTokenOnLine) !== null) {
+			$phpcsFile->addError(...$errorParameters);
+			return;
+		}
+
+		$fix = $phpcsFile->addFixableError(...$errorParameters);
 
 		if (!$fix) {
 			return;
@@ -99,8 +108,6 @@ class AttributeAndTargetSpacingSniff implements Sniff
 
 			return;
 		}
-
-		$firstTokenOnLine = TokenHelper::findFirstTokenOnLine($phpcsFile, $pointerAfter);
 
 		$phpcsFile->fixer->beginChangeset();
 

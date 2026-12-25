@@ -29,4 +29,29 @@ class Whatever
 	) {
 	}
 
+	#[Attribute1]
+	// Comment
+	public function withComment()
+	{
+	}
+
+	#[Attribute1] // Comment
+
+	public function withCommentAfterAttribute()
+	{
+	}
+
+	#[Attribute1]
+	// Comment
+	# Comment
+	/* Comment */
+	public function withMoreComments()
+	{
+	}
+
+	#[Attribute1]
+	/* Comment */ public function withCommentBeforeTarget()
+	{
+	}
+
 }
