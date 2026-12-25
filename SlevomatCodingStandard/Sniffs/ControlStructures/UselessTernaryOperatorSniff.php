@@ -74,6 +74,12 @@ class UselessTernaryOperatorSniff implements Sniff
 			return;
 		}
 
+		$inlineThenCode = $tokens[$pointerAfterInlineThen]['code'] === T_INLINE_ELSE ? T_TRUE : $tokens[$pointerAfterInlineThen]['code'];
+		if ($inlineThenCode === $tokens[$pointerAfterInlineElse]['code']) {
+			$phpcsFile->addError(...$errorParameters);
+			return;
+		}
+
 		$fix = $phpcsFile->addFixableError(...$errorParameters);
 
 		if (!$fix) {

@@ -56,7 +56,7 @@ function () {
 };
 
 function () {
-	return false;
+	return false ?: true;
 };
 
 function ($request) {
@@ -65,4 +65,24 @@ function ($request) {
 		&& $request->request->get('form')['with_files'] === '1';
 
 	return $withFiles;
+};
+
+function ($a) {
+	return $a === 1 ? true : true;
+};
+
+function ($a) {
+	return $a === 1 ? false : false;
+};
+
+function ($a) {
+	return $a === 1 ?: true;
+};
+
+function ($a) {
+	return $a ? true : true;
+};
+
+function ($a) {
+	return $a ? false : false;
 };
