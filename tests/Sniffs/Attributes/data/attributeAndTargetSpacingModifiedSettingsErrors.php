@@ -25,4 +25,21 @@ class Whatever
 	{
 	}
 
+	#[Attribute1] // Comment
+	public function withCommentAfterAttribute()
+	{
+	}
+
+	#[Attribute1]
+	// Comment
+
+	public function withComment()
+	{
+	}
+
+	#[Attribute1]
+	/* Comment */ public function withCommentBeforeTarget()
+	{
+	}
+
 }
