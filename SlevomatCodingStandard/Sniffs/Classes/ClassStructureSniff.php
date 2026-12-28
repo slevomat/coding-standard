@@ -8,7 +8,6 @@ use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\AnnotationHelper;
 use SlevomatCodingStandard\Helpers\AttributeHelper;
 use SlevomatCodingStandard\Helpers\ClassHelper;
-use SlevomatCodingStandard\Helpers\DocCommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\FunctionHelper;
 use SlevomatCodingStandard\Helpers\PropertyHelper;
@@ -29,10 +28,13 @@ use function implode;
 use function in_array;
 use function intdiv;
 use function ltrim;
+use function max;
 use function preg_replace;
 use function preg_split;
+use function rtrim;
 use function sprintf;
 use function str_repeat;
+use function strlen;
 use function strtolower;
 use function substr;
 use const PREG_SPLIT_NO_EMPTY;
@@ -52,7 +54,6 @@ use const T_SEMICOLON;
 use const T_STATIC;
 use const T_USE;
 use const T_VARIABLE;
-use const T_WHITESPACE;
 
 class ClassStructureSniff implements Sniff
 {
@@ -616,49 +617,101 @@ class ClassStructureSniff implements Sniff
 		int $nextGroupMemberPointer
 	): void
 	{
+		$tokens = $file->getTokens();
+
 		$previousMemberEndPointer = $this->findPreviousMemberEndPointer($file, $groupFirstMemberPointer);
 
-		$groupStartPointer = $this->findGroupStartPointer($file, $groupFirstMemberPointer, $previousMemberEndPointer);
-		$groupEndPointer = $this->findGroupEndPointer($file, $groupLastMemberPointer);
-		$groupContent = TokenHelper::getContent($file, $groupStartPointer, $groupEndPointer);
+		$groupStartPointer = $this->findGroupStartPointer($file, $groupFirstMemberPointer);
+		$groupEndPointer = $this->findLastCommentOnSameLine($file, $this->findGroupEndPointer($file, $groupLastMemberPointer));
+
+		// Content from fixer is not changed by tab width
+		$groupContent = '';
+		for ($i = $groupStartPointer; $i <= $groupEndPointer; $i++) {
+			$groupContent .= $file->fixer->getTokenContent($i);
+		}
+
+		$linesBetween = max(1, $tokens[$groupStartPointer]['line'] - $tokens[$previousMemberEndPointer]['line']);
 
 		$nextGroupMemberStartPointer = $this->findGroupStartPointer($file, $nextGroupMemberPointer);
 
 		$file->fixer->beginChangeset();
 
-		FixerHelper::removeBetweenIncluding($file, $groupStartPointer, $groupEndPointer);
+		FixerHelper::removeBetweenIncluding($file, $previousMemberEndPointer + 1, $groupEndPointer);
 
-		$linesBetween = $this->removeBlankLinesAfterMember($file, $previousMemberEndPointer, $groupStartPointer);
+		$isNewLineAfterPreviousMember = $this->endsWithNewLine($file, $previousMemberEndPointer);
+		$isNewLineAfterGroup = $this->endsWithNewLine($file, $groupEndPointer);
+		if ($isNewLineAfterGroup && !$isNewLineAfterPreviousMember) {
+			$file->fixer->replaceToken($groupEndPointer, $file->eolChar);
+		} elseif (
+			$isNewLineAfterPreviousMember
+			&& !$isNewLineAfterGroup
+			&& $tokens[$groupEndPointer + 1]['content'] === $file->eolChar
+		) {
+			$file->fixer->replaceToken($groupEndPointer + 1, '');
+		}
 
-		$newLines = str_repeat($file->eolChar, $linesBetween);
-
-		FixerHelper::addBefore($file, $nextGroupMemberStartPointer, $groupContent . $newLines);
+		$file->fixer->addContentBefore(
+			$nextGroupMemberStartPointer,
+			rtrim($groupContent, $file->eolChar) . str_repeat($file->eolChar, $linesBetween),
+		);
 
 		$file->fixer->endChangeset();
 	}
 
 	private function findPreviousMemberEndPointer(File $phpcsFile, int $memberPointer): int
 	{
-		$endTypes = [T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON];
-		$previousMemberEndPointer = TokenHelper::findPrevious($phpcsFile, $endTypes, $memberPointer - 1);
-		assert($previousMemberEndPointer !== null);
+		$tokens = $phpcsFile->getTokens();
 
-		return $previousMemberEndPointer;
+		$endTypes = [T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON];
+		$previousMemberEndPointer = $memberPointer;
+		do {
+			$previousMemberEndPointer = TokenHelper::findPrevious($phpcsFile, $endTypes, $previousMemberEndPointer - 1);
+			assert($previousMemberEndPointer !== null);
+		} while (array_key_exists('nested_attributes', $tokens[$previousMemberEndPointer]));
+
+		return $this->findLastCommentOnSameLine($phpcsFile, $previousMemberEndPointer);
 	}
 
-	private function findGroupStartPointer(File $phpcsFile, int $memberPointer, ?int $previousMemberEndPointer = null): int
+	private function findGroupStartPointer(File $phpcsFile, int $memberPointer): int
 	{
-		$startPointer = DocCommentHelper::findDocCommentOpenPointer($phpcsFile, $memberPointer - 1);
-		if ($startPointer === null) {
-			$previousMemberEndPointer ??= $this->findPreviousMemberEndPointer($phpcsFile, $memberPointer);
+		$startPointer = TokenHelper::findNextNonWhitespace(
+			$phpcsFile,
+			$this->findPreviousMemberEndPointer($phpcsFile, $memberPointer) + 1,
+		);
+		assert($startPointer !== null);
 
-			$startPointer = TokenHelper::findNextEffective($phpcsFile, $previousMemberEndPointer + 1);
-			assert($startPointer !== null);
+		return TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $startPointer) === $startPointer
+			? TokenHelper::findFirstTokenOnLine($phpcsFile, $startPointer)
+			: $startPointer;
+	}
+
+	/**
+	 * Comments after member on the same line belong to the member unless they are followed by another code.
+	 */
+	private function findLastCommentOnSameLine(File $phpcsFile, int $memberEndPointer): int
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		$nextPointer = TokenHelper::findNextNonWhitespace($phpcsFile, $memberEndPointer + 1);
+		if (
+			$nextPointer === null
+			|| $tokens[$nextPointer]['line'] !== $tokens[$memberEndPointer]['line']
+			|| !in_array($tokens[$nextPointer]['code'], Tokens::COMMENT_TOKENS, true)
+		) {
+			return $memberEndPointer;
 		}
 
-		$types = [T_OPEN_CURLY_BRACKET, T_CLOSE_CURLY_BRACKET, T_SEMICOLON];
+		$lastCommentPointer = TokenHelper::findNextExcluding($phpcsFile, Tokens::COMMENT_TOKENS, $nextPointer + 1) - 1;
+		$nextEffectivePointer = TokenHelper::findNextEffective($phpcsFile, $lastCommentPointer + 1);
 
-		return (int) $phpcsFile->findFirstOnLine($types, $startPointer, true);
+		return $nextEffectivePointer === null || $tokens[$nextEffectivePointer]['line'] !== $tokens[$lastCommentPointer]['line']
+			? $lastCommentPointer
+			: $memberEndPointer;
+	}
+
+	private function endsWithNewLine(File $phpcsFile, int $pointer): bool
+	{
+		return substr($phpcsFile->getTokens()[$pointer]['content'], -strlen($phpcsFile->eolChar)) === $phpcsFile->eolChar;
 	}
 
 	private function findGroupEndPointer(File $phpcsFile, int $memberPointer): int
@@ -678,25 +731,6 @@ class ClassStructureSniff implements Sniff
 		return $tokens[$endPointer]['code'] === T_OPEN_CURLY_BRACKET
 			? $tokens[$endPointer]['bracket_closer']
 			: $endPointer;
-	}
-
-	private function removeBlankLinesAfterMember(File $phpcsFile, int $memberEndPointer, int $endPointer): int
-	{
-		$whitespacePointer = $memberEndPointer;
-
-		$linesToRemove = 0;
-		while (true) {
-			$whitespacePointer = TokenHelper::findNext($phpcsFile, T_WHITESPACE, $whitespacePointer, $endPointer);
-			if ($whitespacePointer === null) {
-				break;
-			}
-
-			$linesToRemove++;
-			FixerHelper::replace($phpcsFile, $whitespacePointer, '');
-			$whitespacePointer++;
-		}
-
-		return $linesToRemove;
 	}
 
 	/**
