@@ -26,4 +26,8 @@ TEXT;
 	{
 	} // End of first
 
+	private function third()
+	{
+	}
+
 }

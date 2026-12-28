@@ -19,6 +19,10 @@ class Whatever
 	{
 	}
 
+	private function third()
+	{
+	}
+
 	private $heredoc = <<<TEXT
         text
 TEXT;
