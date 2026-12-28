@@ -26,6 +26,21 @@ class UselessParenthesesSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testErrorsWithoutSpaces(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/uselessParenthesesWithoutSpacesErrors.php', [
+			'enableCheckAroundNew' => true,
+		]);
+
+		self::assertSame(9, $report->getErrorCount());
+
+		foreach ([4, 5, 6, 7, 10, 11, 13, 15, 17] as $line) {
+			self::assertSniffError($report, $line, UselessParenthesesSniff::CODE_USELESS_PARENTHESES);
+		}
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testCheckAroundNewDisabled(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/uselessParenthesesCheckAroundNewErrors.php', [
