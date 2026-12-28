@@ -14,6 +14,7 @@ use function array_map;
 use function array_merge;
 use function count;
 use function in_array;
+use function preg_match;
 use const T_ANON_CLASS;
 use const T_ARRAY_CAST;
 use const T_BITWISE_AND;
@@ -285,12 +286,7 @@ class UselessParenthesesSniff implements Sniff
 			return;
 		}
 
-		$phpcsFile->fixer->beginChangeset();
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $parenthesisCloserPointer);
-
-		$phpcsFile->fixer->endChangeset();
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer, $contentEndPointer);
 	}
 
 	private function checkParenthesesAroundCaseInSwitch(File $phpcsFile, int $parenthesisOpenerPointer): void
@@ -319,12 +315,7 @@ class UselessParenthesesSniff implements Sniff
 		$contentStartPointer = TokenHelper::findNextEffective($phpcsFile, $parenthesisOpenerPointer + 1);
 		$contentEndPointer = TokenHelper::findPreviousEffective($phpcsFile, $tokens[$parenthesisOpenerPointer]['parenthesis_closer'] - 1);
 
-		$phpcsFile->fixer->beginChangeset();
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $tokens[$parenthesisOpenerPointer]['parenthesis_closer']);
-
-		$phpcsFile->fixer->endChangeset();
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer, $contentEndPointer);
 	}
 
 	private function checkParenthesesAroundVariableOrFunctionCall(File $phpcsFile, int $parenthesisOpenerPointer): void
@@ -429,12 +420,7 @@ class UselessParenthesesSniff implements Sniff
 			return;
 		}
 
-		$phpcsFile->fixer->beginChangeset();
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $tokens[$parenthesisOpenerPointer]['parenthesis_closer']);
-
-		$phpcsFile->fixer->endChangeset();
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer, $contentEndPointer);
 	}
 
 	private function checkParenthesesAroundString(File $phpcsFile, int $parenthesisOpenerPointer): void
@@ -459,12 +445,7 @@ class UselessParenthesesSniff implements Sniff
 			return;
 		}
 
-		$phpcsFile->fixer->beginChangeset();
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $stringPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $stringPointer + 1, $tokens[$parenthesisOpenerPointer]['parenthesis_closer']);
-
-		$phpcsFile->fixer->endChangeset();
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $stringPointer, $stringPointer);
 	}
 
 	private function checkParenthesesAroundOperators(File $phpcsFile, int $parenthesisOpenerPointer): void
@@ -601,12 +582,7 @@ class UselessParenthesesSniff implements Sniff
 		$contentStartPointer = TokenHelper::findNextEffective($phpcsFile, $parenthesisOpenerPointer + 1);
 		$contentEndPointer = TokenHelper::findPreviousEffective($phpcsFile, $tokens[$parenthesisOpenerPointer]['parenthesis_closer'] - 1);
 
-		$phpcsFile->fixer->beginChangeset();
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $tokens[$parenthesisOpenerPointer]['parenthesis_closer']);
-
-		$phpcsFile->fixer->endChangeset();
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer, $contentEndPointer);
 	}
 
 	private function checkParenthesesAroundNew(File $phpcsFile, int $parenthesisOpenerPointer): void
@@ -647,10 +623,32 @@ class UselessParenthesesSniff implements Sniff
 		$contentStartPointer = TokenHelper::findNextEffective($phpcsFile, $parenthesisOpenerPointer + 1);
 		$contentEndPointer = TokenHelper::findPreviousEffective($phpcsFile, $tokens[$parenthesisOpenerPointer]['parenthesis_closer'] - 1);
 
+		$this->removeParentheses($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer, $contentEndPointer);
+	}
+
+	private function removeParentheses(
+		File $phpcsFile,
+		int $parenthesisOpenerPointer,
+		int $contentStartPointer,
+		int $contentEndPointer
+	): void
+	{
+		$tokens = $phpcsFile->getTokens();
+		$parenthesisCloserPointer = $tokens[$parenthesisOpenerPointer]['parenthesis_closer'];
+
 		$phpcsFile->fixer->beginChangeset();
 
 		FixerHelper::removeBetweenIncluding($phpcsFile, $parenthesisOpenerPointer, $contentStartPointer - 1);
-		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $tokens[$parenthesisOpenerPointer]['parenthesis_closer']);
+		FixerHelper::removeBetweenIncluding($phpcsFile, $contentEndPointer + 1, $parenthesisCloserPointer);
+
+		// Parentheses can be the only separator between keyword and content, eg. return(foo())
+		if (preg_match('~\\w$~', $tokens[$parenthesisOpenerPointer - 1]['content']) === 1) {
+			FixerHelper::addBefore($phpcsFile, $contentStartPointer, ' ');
+		}
+
+		if (preg_match('~^\\w~', $tokens[$parenthesisCloserPointer + 1]['content']) === 1) {
+			FixerHelper::add($phpcsFile, $contentEndPointer, ' ');
+		}
 
 		$phpcsFile->fixer->endChangeset();
 	}
