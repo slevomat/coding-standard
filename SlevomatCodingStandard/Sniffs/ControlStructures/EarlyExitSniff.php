@@ -60,12 +60,17 @@ class EarlyExitSniff implements Sniff
 	{
 		$tokens = $phpcsFile->getTokens();
 
-		if ($tokens[$pointer]['code'] === T_IF) {
-			$this->processIf($phpcsFile, $pointer);
-		} elseif ($tokens[$pointer]['code'] === T_ELSEIF) {
-			$this->processElseIf($phpcsFile, $pointer);
-		} else {
-			$this->processElse($phpcsFile, $pointer);
+		try {
+			if ($tokens[$pointer]['code'] === T_IF) {
+				$this->processIf($phpcsFile, $pointer);
+			} elseif ($tokens[$pointer]['code'] === T_ELSEIF) {
+				$this->processElseIf($phpcsFile, $pointer);
+			} else {
+				$this->processElse($phpcsFile, $pointer);
+			}
+		} catch (Throwable $e) {
+			// Conditions without curly braces are not supported.
+			return;
 		}
 	}
 
@@ -78,12 +83,7 @@ class EarlyExitSniff implements Sniff
 			return;
 		}
 
-		try {
-			$allConditionsPointers = $this->getAllConditionsPointers($phpcsFile, $elsePointer);
-		} catch (Throwable $e) {
-			// Else without curly braces is not supported.
-			return;
-		}
+		$allConditionsPointers = $this->getAllConditionsPointers($phpcsFile, $elsePointer);
 
 		if (TokenHelper::findNext(
 			$phpcsFile,
@@ -191,12 +191,7 @@ class EarlyExitSniff implements Sniff
 	{
 		$tokens = $phpcsFile->getTokens();
 
-		try {
-			$allConditionsPointers = $this->getAllConditionsPointers($phpcsFile, $elseIfPointer);
-		} catch (Throwable $e) {
-			// Elseif without curly braces is not supported.
-			return;
-		}
+		$allConditionsPointers = $this->getAllConditionsPointers($phpcsFile, $elseIfPointer);
 
 		if (TokenHelper::findNext(
 			$phpcsFile,
