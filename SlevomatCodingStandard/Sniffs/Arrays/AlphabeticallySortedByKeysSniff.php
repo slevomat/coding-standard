@@ -65,12 +65,12 @@ class AlphabeticallySortedByKeysSniff implements Sniff
 		// Determine indent to use
 		$indent = ArrayHelper::getIndentation($keyValues);
 
-		usort($keyValues, static fn ($a1, $a2) => strnatcasecmp((string) $a1->getKey(), (string) $a2->getKey()));
+		usort($keyValues, static fn ($a1, $a2): int => strnatcasecmp((string) $a1->getKey(), (string) $a2->getKey()));
 
 		$content = implode(
 			'',
 			array_map(
-				static fn (ArrayKeyValue $keyValue) => $keyValue->getContent($phpcsFile, true, $indent) . $phpcsFile->eolChar,
+				static fn (ArrayKeyValue $keyValue): string => $keyValue->getContent($phpcsFile, true, $indent) . $phpcsFile->eolChar,
 				$keyValues,
 			),
 		);
