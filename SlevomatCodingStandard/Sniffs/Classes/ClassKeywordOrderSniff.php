@@ -59,7 +59,7 @@ class ClassKeywordOrderSniff implements Sniff
 		ksort($foundModifiers);
 
 		$actualOrderCodes = array_values($foundModifiers);
-		$actualOrderText = array_map(static fn ($code) => $modifierTokens[$code], $actualOrderCodes);
+		$actualOrderText = array_map(static fn ($code): string => $modifierTokens[$code], $actualOrderCodes);
 
 		$sortedModifiers = $foundModifiers;
 		uasort($sortedModifiers, static function ($a, $b) {
@@ -72,7 +72,7 @@ class ClassKeywordOrderSniff implements Sniff
 		});
 
 		$expectedOrderCodes = array_values($sortedModifiers);
-		$expectedOrderText = array_map(static fn ($code) => $modifierTokens[$code], $expectedOrderCodes);
+		$expectedOrderText = array_map(static fn ($code): string => $modifierTokens[$code], $expectedOrderCodes);
 
 		if ($actualOrderCodes === $expectedOrderCodes) {
 			return;
