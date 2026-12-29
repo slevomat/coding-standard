@@ -94,21 +94,19 @@ class LineLengthSniff implements Sniff
 			// Some comments contain unbreakable strings like URLs and so it makes sense
 			// to ignore the line length in these cases if the URL would be longer than the max
 			// line length once you indent it to the correct level.
-			if ($lineLength > $this->lineLengthLimit) {
-				$oldLength = strlen($tokens[$pointer]['content']);
-				$newLength = strlen(ltrim($tokens[$pointer]['content'], "/#\t "));
-				$indent = $tokens[$pointer]['column'] - 1 + $oldLength - $newLength;
+			$oldLength = strlen($tokens[$pointer]['content']);
+			$newLength = strlen(ltrim($tokens[$pointer]['content'], "/#\t "));
+			$indent = $tokens[$pointer]['column'] - 1 + $oldLength - $newLength;
 
-				$nonBreakingLength = $tokens[$pointer]['length'];
+			$nonBreakingLength = $tokens[$pointer]['length'];
 
-				$space = strrpos($tokens[$pointer]['content'], ' ');
-				if ($space !== false) {
-					$nonBreakingLength -= $space + 1;
-				}
+			$space = strrpos($tokens[$pointer]['content'], ' ');
+			if ($space !== false) {
+				$nonBreakingLength -= $space + 1;
+			}
 
-				if ($nonBreakingLength + $indent > $this->lineLengthLimit) {
-					return;
-				}
+			if ($nonBreakingLength + $indent > $this->lineLengthLimit) {
+				return;
 			}
 		}
 
