@@ -69,3 +69,27 @@ function () {
 		return 'aa';
 	}
 };
+
+function () {
+	return ($a = doAnything()) ? $a : null;
+};
+
+function () {
+	return (! $a = doAnything()) ? 'a' : $a;
+};
+
+$c = ($a !== null && $b = $a->doAnything()) ? $b : null;
+
+$c = ($a ??= doAnything()) ? $a : null;
+
+$c = ($a ? $b : doAnything()) ? 'c' : 'cc';
+
+function () {
+	return (yield doAnything()) ? 'a' : 'aa';
+};
+
+$a = (include 'anything.php') ? 'a' : 'aa';
+
+$c = ($a = doAnything()) !== null ? $a : null;
+
+$a = array_filter([$a = 1], function ($b) { return $c = $b; }) ? 'a' : 'aa';

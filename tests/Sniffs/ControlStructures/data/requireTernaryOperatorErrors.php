@@ -85,3 +85,63 @@ function () {
 		return 'aa';
 	}
 };
+
+function () {
+	if ($a = doAnything()) {
+		return $a;
+	} else {
+		return null;
+	}
+};
+
+function () {
+	if(! $a = doAnything()) {
+		return 'a';
+	} else {
+		return $a;
+	}
+};
+
+if ($a !== null && $b = $a->doAnything()) {
+	$c = $b;
+} else {
+	$c = null;
+}
+
+if ($a ??= doAnything()) {
+	$c = $a;
+} else {
+	$c = null;
+}
+
+if ($a ? $b : doAnything()) {
+	$c = 'c';
+} else {
+	$c = 'cc';
+}
+
+function () {
+	if (yield doAnything()) {
+		return 'a';
+	} else {
+		return 'aa';
+	}
+};
+
+if (include 'anything.php') {
+	$a = 'a';
+} else {
+	$a = 'aa';
+}
+
+if (($a = doAnything()) !== null) {
+	$c = $a;
+} else {
+	$c = null;
+}
+
+if (array_filter([$a = 1], function ($b) { return $c = $b; })) {
+	$a = 'a';
+} else {
+	$a = 'aa';
+}

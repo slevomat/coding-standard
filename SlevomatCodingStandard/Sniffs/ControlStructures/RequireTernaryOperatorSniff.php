@@ -9,18 +9,26 @@ use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\IdentificatorHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_key_exists;
+use function array_merge;
+use function in_array;
 use function sprintf;
 use const T_BITWISE_AND;
 use const T_ELSE;
 use const T_EQUAL;
 use const T_IF;
+use const T_INCLUDE;
+use const T_INCLUDE_ONCE;
 use const T_INLINE_THEN;
 use const T_LOGICAL_AND;
 use const T_LOGICAL_OR;
 use const T_LOGICAL_XOR;
+use const T_REQUIRE;
+use const T_REQUIRE_ONCE;
 use const T_RETURN;
 use const T_SEMICOLON;
 use const T_WHITESPACE;
+use const T_YIELD;
+use const T_YIELD_FROM;
 
 class RequireTernaryOperatorSniff implements Sniff
 {
@@ -109,13 +117,15 @@ class RequireTernaryOperatorSniff implements Sniff
 		$pointerAfterReturnInElse = TokenHelper::findNextEffective($phpcsFile, $returnInElse + 1);
 		$semicolonAfterReturnInElse = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $pointerAfterReturnInElse + 1);
 
+		$needsParentheses = $this->needsConditionParentheses($phpcsFile, $ifPointer);
+
 		$phpcsFile->fixer->beginChangeset();
 		FixerHelper::replace($phpcsFile, $ifPointer, 'return');
 		if ($ifPointer + 1 === $tokens[$ifPointer]['parenthesis_opener']) {
 			FixerHelper::add($phpcsFile, $ifPointer, ' ');
 		}
-		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_opener'], '');
-		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], ' ? ');
+		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_opener'], $needsParentheses ? '(' : '');
+		FixerHelper::replace($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], $needsParentheses ? ') ? ' : ' ? ');
 
 		FixerHelper::removeBetween($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], $pointerAfterReturnInIf);
 
@@ -195,11 +205,23 @@ class RequireTernaryOperatorSniff implements Sniff
 		$semicolonAfterAssignmentInIf = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $pointerAfterAssignmentInIf + 1);
 		$semicolonAfterAssignmentInElse = TokenHelper::findNext($phpcsFile, T_SEMICOLON, $pointerAfterAssignmentInElse + 1);
 
+		$needsParentheses = $this->needsConditionParentheses($phpcsFile, $ifPointer);
+
 		$phpcsFile->fixer->beginChangeset();
 
-		FixerHelper::change($phpcsFile, $ifPointer, $tokens[$ifPointer]['parenthesis_opener'], sprintf('%s = ', $identificatorInIf));
+		FixerHelper::change(
+			$phpcsFile,
+			$ifPointer,
+			$tokens[$ifPointer]['parenthesis_opener'],
+			sprintf('%s = %s', $identificatorInIf, $needsParentheses ? '(' : ''),
+		);
 
-		FixerHelper::change($phpcsFile, $tokens[$ifPointer]['parenthesis_closer'], $pointerAfterAssignmentInIf - 1, ' ? ');
+		FixerHelper::change(
+			$phpcsFile,
+			$tokens[$ifPointer]['parenthesis_closer'],
+			$pointerAfterAssignmentInIf - 1,
+			$needsParentheses ? ') ? ' : ' ? ',
+		);
 
 		FixerHelper::change($phpcsFile, $semicolonAfterAssignmentInIf, $pointerAfterAssignmentInElse - 1, ' : ');
 
@@ -256,6 +278,30 @@ class RequireTernaryOperatorSniff implements Sniff
 			$tokens[$scopeOwnerPointer]['parenthesis_opener'] + 1,
 			$tokens[$scopeOwnerPointer]['parenthesis_closer'],
 		) !== null;
+	}
+
+	/**
+	 * "$a = $b ? 1 : 2" is "$a = ($b ? 1 : 2)", so a condition with an assignment has to stay in parentheses
+	 */
+	private function needsConditionParentheses(File $phpcsFile, int $ifPointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		$operatorsWithLowerPrecedence = array_merge(
+			Tokens::ASSIGNMENT_TOKENS,
+			[T_INLINE_THEN, T_YIELD, T_YIELD_FROM, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE],
+		);
+
+		for ($i = $tokens[$ifPointer]['parenthesis_opener'] + 1; $i < $tokens[$ifPointer]['parenthesis_closer']; $i++) {
+			if (in_array($tokens[$i]['code'], $operatorsWithLowerPrecedence, true)) {
+				return true;
+			}
+
+			// Skip content of parentheses, arrays and closures
+			$i = $tokens[$i]['parenthesis_closer'] ?? $tokens[$i]['bracket_closer'] ?? $tokens[$i]['scope_closer'] ?? $i;
+		}
+
+		return false;
 	}
 
 }
