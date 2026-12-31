@@ -54,3 +54,23 @@ array(
 	'just a list',
 	'no keys',
 ];
+
+// unpacked array overrides the keys before it
+[
+	'stop' => true,
+	'headers' => [],
+	...$config,
+	'b' => 'b',
+	'a' => 'a',
+];
+
+// last value ends with a function call
+[
+	'b' => foo(1, 2),
+	'a' => foo(3, 4)
+];
+
+// last value ends right before the closing bracket
+foo(['b' => 'b', 'a' => [
+	'c' => 'c',
+]]);
