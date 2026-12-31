@@ -24,7 +24,7 @@ class RequireMultiLineCallSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireMultiLineCallErrors.php');
 
-		self::assertSame(15, $report->getErrorCount());
+		self::assertSame(16, $report->getErrorCount());
 
 		self::assertSniffError(
 			$report,
@@ -115,6 +115,12 @@ class RequireMultiLineCallSniffTest extends TestCase
 			54,
 			RequireMultiLineCallSniff::CODE_REQUIRED_MULTI_LINE_CALL,
 			'Call of function _() should be split to more lines.',
+		);
+		self::assertSniffError(
+			$report,
+			56,
+			RequireMultiLineCallSniff::CODE_REQUIRED_MULTI_LINE_CALL,
+			'Call of function doSomething() should be split to more lines.',
 		);
 
 		self::assertAllFixedInFile($report);

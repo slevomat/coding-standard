@@ -19,3 +19,9 @@ $c = <<<"HED"
 	\\x0a
 	\\u{0a}
 HED;
+
+$d = <<<HED
+    services:
+        logger:
+    	    class:	Logger
+    HED;

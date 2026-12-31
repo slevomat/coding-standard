@@ -177,6 +177,9 @@ class RequireMultiLineCallSniff extends AbstractLineCall
 			if (in_array($i, $parametersPointers, true)) {
 				FixerHelper::removeWhitespaceBefore($phpcsFile, $i);
 				FixerHelper::addBefore($phpcsFile, $i, $phpcsFile->eolChar . $parametersIndentation);
+			} elseif (in_array($tokens[$i]['code'], TokenHelper::STRING_TOKEN_CODES, true)) {
+				// Fixer has original content of strings, tokens have tabs replaced with spaces
+				$phpcsFile->fixer->replaceToken($i, $phpcsFile->fixer->getTokenContent($i));
 			} elseif ($tokens[$i]['content'] === $phpcsFile->eolChar) {
 				FixerHelper::add($phpcsFile, $i, $oneIndentation);
 			} else {
