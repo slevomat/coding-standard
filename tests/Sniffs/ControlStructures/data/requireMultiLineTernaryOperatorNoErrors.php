@@ -2,6 +2,8 @@
 
 $a = $b === 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' ? 'bbbb' : 'ccccccc';
 
+$a = $b === 'жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж' ? 'bbbb' : 'ccccccc';
+
 $a = $b ?: true;
 
 $a = $b
