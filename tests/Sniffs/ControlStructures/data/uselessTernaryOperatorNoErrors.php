@@ -28,3 +28,6 @@ function ($a) {
 function ($a, $b) {
 	return $a ?: $b ?: true;
 };
+
+echo false ? false : true + 1;
+echo $x ? false : true + 1;
