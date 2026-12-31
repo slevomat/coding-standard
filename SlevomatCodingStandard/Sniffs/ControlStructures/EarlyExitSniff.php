@@ -252,6 +252,10 @@ class EarlyExitSniff implements Sniff
 			return;
 		}
 
+		if ($this->isElseIfWithSpace($phpcsFile, $ifPointer)) {
+			return;
+		}
+
 		$nextPointer = TokenHelper::findNextNonWhitespace($phpcsFile, $tokens[$ifPointer]['scope_closer'] + 1);
 		if ($nextPointer === null || $tokens[$nextPointer]['code'] !== T_CLOSE_CURLY_BRACKET) {
 			return;
@@ -415,6 +419,12 @@ class EarlyExitSniff implements Sniff
 		return $this->findEarlyExitInScope($phpcsFile, $startPointer, $endPointer) !== null;
 	}
 
+	private function isElseIfWithSpace(File $phpcsFile, int $ifPointer): bool
+	{
+		$previousPointer = TokenHelper::findPreviousEffective($phpcsFile, $ifPointer - 1);
+		return $phpcsFile->getTokens()[$previousPointer]['code'] === T_ELSE;
+	}
+
 	/**
 	 * @return list<int>
 	 */
@@ -435,11 +445,23 @@ class EarlyExitSniff implements Sniff
 		if ($tokens[$conditionPointer]['code'] !== T_IF) {
 			$currentConditionPointer = $conditionPointer;
 			do {
+				if ($tokens[$currentConditionPointer]['code'] === T_IF) {
+					// Continue from "else" of "else if".
+					$currentConditionPointer = TokenHelper::findPreviousEffective($phpcsFile, $currentConditionPointer - 1);
+				}
+
 				$previousConditionCloseParenthesisPointer = TokenHelper::findPreviousEffective($phpcsFile, $currentConditionPointer - 1);
+				if (!array_key_exists('scope_condition', $tokens[$previousConditionCloseParenthesisPointer])) {
+					throw new Exception('Condition without curly braces is not supported.');
+				}
+
 				$currentConditionPointer = $tokens[$previousConditionCloseParenthesisPointer]['scope_condition'];
 
 				$conditionsPointers[] = $currentConditionPointer;
-			} while ($tokens[$currentConditionPointer]['code'] !== T_IF);
+			} while (
+				$tokens[$currentConditionPointer]['code'] !== T_IF
+				|| $this->isElseIfWithSpace($phpcsFile, $currentConditionPointer)
+			);
 		}
 
 		if ($tokens[$conditionPointer]['code'] !== T_ELSE) {
