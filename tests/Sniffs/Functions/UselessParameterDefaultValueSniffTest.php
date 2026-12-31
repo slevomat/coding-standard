@@ -17,7 +17,7 @@ class UselessParameterDefaultValueSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/uselessParameterDefaultValueErrors.php');
 
-		self::assertSame(5, $report->getErrorCount());
+		self::assertSame(6, $report->getErrorCount());
 
 		self::assertSniffError(
 			$report,
@@ -48,6 +48,12 @@ class UselessParameterDefaultValueSniffTest extends TestCase
 			22,
 			UselessParameterDefaultValueSniff::CODE_USELESS_PARAMETER_DEFAULT_VALUE,
 			'Useless default value of parameter $d.',
+		);
+		self::assertSniffError(
+			$report,
+			25,
+			UselessParameterDefaultValueSniff::CODE_USELESS_PARAMETER_DEFAULT_VALUE,
+			'Useless default value of parameter $e.',
 		);
 
 		self::assertAllFixedInFile($report);

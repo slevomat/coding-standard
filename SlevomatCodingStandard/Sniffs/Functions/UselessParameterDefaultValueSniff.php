@@ -10,7 +10,6 @@ use function array_key_exists;
 use function count;
 use function sprintf;
 use function strtolower;
-use const T_COMMA;
 
 class UselessParameterDefaultValueSniff implements Sniff
 {
@@ -67,7 +66,8 @@ class UselessParameterDefaultValueSniff implements Sniff
 					continue;
 				}
 
-				$commaPointer = TokenHelper::findPrevious($phpcsFile, T_COMMA, $parameters[$i + 1]['token'] - 1);
+				/** @var int $commaPointer */
+				$commaPointer = $parameter['comma_token'];
 				/** @var int $parameterPointer */
 				$parameterPointer = $parameter['token'];
 
