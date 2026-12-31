@@ -45,7 +45,7 @@ class ArrayHelper
 			$token = $tokens[$i];
 
 			if (in_array($token['code'], TokenHelper::ARRAY_TOKEN_CODES, true)) {
-				$i = self::openClosePointers($token)[1];
+				$i = self::openClosePointers($token)[1] - 1;
 				continue;
 			}
 
@@ -159,12 +159,19 @@ class ArrayHelper
 	}
 
 	/**
+	 * Keys are compared only between unpacked arrays because moving a key across them can change the result
+	 *
 	 * @param list<ArrayKeyValue> $keyValues
 	 */
 	public static function isSortedByKey(array $keyValues): bool
 	{
 		$previousKey = '';
 		foreach ($keyValues as $keyValue) {
+			if ($keyValue->getKey() === null) {
+				$previousKey = '';
+				continue;
+			}
+
 			if ($keyValue->isUnpacking()) {
 				continue;
 			}

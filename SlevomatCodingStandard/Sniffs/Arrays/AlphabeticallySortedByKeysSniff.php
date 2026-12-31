@@ -9,6 +9,7 @@ use SlevomatCodingStandard\Helpers\ArrayKeyValue;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function array_map;
+use function array_merge;
 use function count;
 use function implode;
 use function strnatcasecmp;
@@ -65,19 +66,54 @@ class AlphabeticallySortedByKeysSniff implements Sniff
 		// Determine indent to use
 		$indent = ArrayHelper::getIndentation($keyValues);
 
-		usort($keyValues, static fn ($a1, $a2): int => strnatcasecmp((string) $a1->getKey(), (string) $a2->getKey()));
-
 		$content = implode(
 			'',
 			array_map(
 				static fn (ArrayKeyValue $keyValue): string => $keyValue->getContent($phpcsFile, true, $indent) . $phpcsFile->eolChar,
-				$keyValues,
+				$this->sort($keyValues),
 			),
 		);
 
 		$phpcsFile->fixer->beginChangeset();
 		FixerHelper::change($phpcsFile, $pointerStart, $pointerEnd, $content);
 		$phpcsFile->fixer->endChangeset();
+	}
+
+	/**
+	 * @param list<ArrayKeyValue> $keyValues
+	 * @return list<ArrayKeyValue>
+	 */
+	private function sort(array $keyValues): array
+	{
+		$sorted = [];
+		$group = [];
+
+		foreach ($keyValues as $keyValue) {
+			if ($keyValue->getKey() !== null) {
+				$group[] = $keyValue;
+				continue;
+			}
+
+			// Unpacked array has to stay on its position
+			$sorted = array_merge($sorted, $this->sortByKey($group), [$keyValue]);
+			$group = [];
+		}
+
+		return array_merge($sorted, $this->sortByKey($group));
+	}
+
+	/**
+	 * @param list<ArrayKeyValue> $keyValues
+	 * @return list<ArrayKeyValue>
+	 */
+	private function sortByKey(array $keyValues): array
+	{
+		usort(
+			$keyValues,
+			static fn (ArrayKeyValue $a, ArrayKeyValue $b): int => strnatcasecmp((string) $a->getKey(), (string) $b->getKey()),
+		);
+
+		return $keyValues;
 	}
 
 }

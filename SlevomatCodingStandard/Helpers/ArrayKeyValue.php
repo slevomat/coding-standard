@@ -112,6 +112,7 @@ class ArrayKeyValue
 		$key = '';
 		$tokens = $phpcsFile->getTokens();
 		$firstNonWhitespace = null;
+		$lastEffectivePointer = TokenHelper::findPreviousEffective($phpcsFile, $this->pointerEnd);
 
 		for ($i = $this->pointerStart; $i <= $this->pointerEnd; $i++) {
 			$token = $tokens[$i];
@@ -131,9 +132,11 @@ class ArrayKeyValue
 			}
 
 			if ($token['code'] === T_COMMA) {
-				$this->pointerComma = $i;
-				continue;
+				if ($i === $lastEffectivePointer) {
+					$this->pointerComma = $i;
+				}
 
+				continue;
 			}
 
 			if ($token['code'] === T_ELLIPSIS) {
