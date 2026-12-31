@@ -11,6 +11,7 @@ use SlevomatCodingStandard\Helpers\TernaryOperatorHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function in_array;
 use function sprintf;
+use function strpos;
 use function trim;
 use const T_BOOLEAN_NOT;
 use const T_CLOSE_PARENTHESIS;
@@ -20,6 +21,7 @@ use const T_IS_IDENTICAL;
 use const T_IS_NOT_IDENTICAL;
 use const T_ISSET;
 use const T_NULL;
+use const T_WHITESPACE;
 
 class RequireNullCoalesceOperatorSniff implements Sniff
 {
@@ -85,6 +87,15 @@ class RequireNullCoalesceOperatorSniff implements Sniff
 			return;
 		}
 
+		$startPointer = $issetPointer;
+		if (in_array($tokens[$previousPointer]['code'], Tokens::CAST_TOKENS, true)) {
+			$startPointer = $previousPointer;
+		}
+
+		if (TernaryOperatorHelper::getStartPointer($phpcsFile, $inlineThenPointer) !== $startPointer) {
+			return;
+		}
+
 		$fix = $phpcsFile->addFixableError(
 			'Use null coalesce operator instead of ternary operator.',
 			$inlineThenPointer,
@@ -92,11 +103,6 @@ class RequireNullCoalesceOperatorSniff implements Sniff
 		);
 		if (!$fix) {
 			return;
-		}
-
-		$startPointer = $issetPointer;
-		if (in_array($tokens[$previousPointer]['code'], Tokens::CAST_TOKENS, true)) {
-			$startPointer = $previousPointer;
 		}
 
 		$phpcsFile->fixer->beginChangeset();
@@ -154,6 +160,12 @@ class RequireNullCoalesceOperatorSniff implements Sniff
 			return;
 		}
 
+		/** @var int $conditionStart */
+		$conditionStart = $isYodaCondition ? $pointerBeforeIdenticalOperator : $variableStartPointer;
+		if (TernaryOperatorHelper::getStartPointer($phpcsFile, $inlineThenPointer) !== $conditionStart) {
+			return;
+		}
+
 		$inlineElsePointer = TernaryOperatorHelper::getElsePointer($phpcsFile, $inlineThenPointer);
 		$inlineElseEndPointer = TernaryOperatorHelper::getEndPointer($phpcsFile, $inlineThenPointer, $inlineElsePointer);
 
@@ -200,8 +212,37 @@ class RequireNullCoalesceOperatorSniff implements Sniff
 			FixerHelper::removeBetweenIncluding($phpcsFile, $conditionStart + 1, $inlineThenPointer);
 
 			$pointerBeforeInlineElse = TokenHelper::findPreviousEffective($phpcsFile, $inlineElsePointer - 1);
+			$firstPointerInThen = TokenHelper::findNextEffective($phpcsFile, $inlineThenPointer + 1);
 
-			FixerHelper::removeBetweenIncluding($phpcsFile, $pointerBeforeInlineElse + 1, $inlineElseEndPointer);
+			if (TernaryOperatorHelper::hasUnparenthesizedLowPrecedenceExpression(
+				$phpcsFile,
+				$firstPointerInThen,
+				$pointerBeforeInlineElse,
+			)) {
+				FixerHelper::addBefore($phpcsFile, $firstPointerInThen, '(');
+				FixerHelper::add($phpcsFile, $pointerBeforeInlineElse, ')');
+			}
+
+			$lastCommentPointer = TokenHelper::findPrevious(
+				$phpcsFile,
+				Tokens::$commentTokens,
+				$inlineElsePointer - 1,
+				$pointerBeforeInlineElse,
+			);
+
+			if ($lastCommentPointer !== null) {
+				$removeStartPointer = $inlineElsePointer;
+				if (
+					$tokens[$inlineElsePointer - 1]['code'] === T_WHITESPACE
+					&& strpos($tokens[$inlineElsePointer - 1]['content'], "\n") === false
+				) {
+					$removeStartPointer = $inlineElsePointer - 1;
+				}
+
+				FixerHelper::removeBetweenIncluding($phpcsFile, $removeStartPointer, $inlineElseEndPointer);
+			} else {
+				FixerHelper::removeBetweenIncluding($phpcsFile, $pointerBeforeInlineElse + 1, $inlineElseEndPointer);
+			}
 
 		} else {
 			FixerHelper::removeBetweenIncluding($phpcsFile, $conditionStart + 1, $inlineElsePointer);
