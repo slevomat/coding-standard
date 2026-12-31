@@ -13,6 +13,12 @@ class EnumCaseSpacingSniffTest extends TestCase
 		self::assertNoSniffErrorInFile($report);
 	}
 
+	public function testNoErrorsOnLastLineOfFile(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/enumCaseSpacingOnLastLineOfFileNoErrors.php');
+		self::assertNoSniffErrorInFile($report);
+	}
+
 	public function testErrors(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/enumCaseSpacingErrors.php');

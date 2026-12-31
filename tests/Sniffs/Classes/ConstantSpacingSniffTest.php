@@ -13,6 +13,12 @@ class ConstantSpacingSniffTest extends TestCase
 		self::assertNoSniffErrorInFile($report);
 	}
 
+	public function testNoErrorsOnLastLineOfFile(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/constantSpacingOnLastLineOfFileNoErrors.php');
+		self::assertNoSniffErrorInFile($report);
+	}
+
 	public function testErrors(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/constantSpacingErrors.php');

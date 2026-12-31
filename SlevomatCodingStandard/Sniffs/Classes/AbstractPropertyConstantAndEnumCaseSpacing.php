@@ -8,7 +8,6 @@ use SlevomatCodingStandard\Helpers\ClassHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
-use function assert;
 use function in_array;
 use function max;
 use function str_repeat;
@@ -61,7 +60,9 @@ abstract class AbstractPropertyConstantAndEnumCaseSpacing implements Sniff
 		$endPointer = $this->getEndPointer($phpcsFile, $pointer);
 
 		$firstOnLinePointer = TokenHelper::findFirstTokenOnNextLine($phpcsFile, $endPointer);
-		assert($firstOnLinePointer !== null);
+		if ($firstOnLinePointer === null) {
+			return $endPointer;
+		}
 
 		$nextFunctionPointer = TokenHelper::findNext(
 			$phpcsFile,
