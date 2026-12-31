@@ -10,6 +10,7 @@ use SlevomatCodingStandard\Helpers\VariableHelper;
 use const T_CLOSURE;
 use const T_DOUBLE_QUOTED_STRING;
 use const T_FN;
+use const T_HEREDOC;
 use const T_OPEN_PARENTHESIS;
 use const T_PARENT;
 use const T_STATIC;
@@ -67,9 +68,9 @@ class StaticClosureSniff implements Sniff
 
 		$stringPointers = TokenHelper::findNextAll(
 			$phpcsFile,
-			T_DOUBLE_QUOTED_STRING,
+			[T_DOUBLE_QUOTED_STRING, T_HEREDOC],
 			$closureScopeOpenerPointer + 1,
-			$closureScopeCloserPointer,
+			$closureScopeCloserPointer + 1,
 		);
 		foreach ($stringPointers as $stringPointer) {
 			if (VariableHelper::isUsedInScopeInString($phpcsFile, '$this', $stringPointer)) {

@@ -20,3 +20,15 @@ class Whatever
 	}
 
 }
+
+static function ($a) {
+	return <<<TEXT
+	$a
+	TEXT;
+};
+
+static function () {
+	return <<<'TEXT'
+	$this
+	TEXT;
+};
