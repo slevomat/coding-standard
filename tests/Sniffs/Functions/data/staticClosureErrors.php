@@ -20,3 +20,15 @@ class Whatever
 	}
 
 }
+
+function ($a) {
+	return <<<TEXT
+	$a
+	TEXT;
+};
+
+function () {
+	return <<<'TEXT'
+	$this
+	TEXT;
+};
