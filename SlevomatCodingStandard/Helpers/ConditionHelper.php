@@ -67,8 +67,6 @@ class ConditionHelper
 		int $conditionBoundaryEndPointer
 	): bool
 	{
-		$tokens = $phpcsFile->getTokens();
-
 		$conditionContent = strtolower(
 			trim(TokenHelper::getContent($phpcsFile, $conditionBoundaryStartPointer, $conditionBoundaryEndPointer)),
 		);
@@ -83,34 +81,11 @@ class ConditionHelper
 			return false;
 		}
 
-		$actualPointer = $conditionBoundaryStartPointer;
-
-		do {
-			$actualPointer = TokenHelper::findNext(
-				$phpcsFile,
-				array_merge(
-					[T_OPEN_PARENTHESIS, T_LESS_THAN, T_GREATER_THAN],
-					Tokens::BOOLEAN_OPERATORS,
-					Tokens::EQUALITY_TOKENS,
-				),
-				$actualPointer,
-				$conditionBoundaryEndPointer + 1,
-			);
-
-			if ($actualPointer === null) {
-				break;
-			}
-
-			if ($tokens[$actualPointer]['code'] === T_OPEN_PARENTHESIS) {
-				$actualPointer = $tokens[$actualPointer]['parenthesis_closer'];
-				continue;
-			}
-
-			return true;
-
-		} while (true);
-
-		return false;
+		return self::filterPointers(
+			$phpcsFile,
+			$operatorPointers,
+			array_merge([T_LESS_THAN, T_GREATER_THAN], Tokens::BOOLEAN_OPERATORS, Tokens::EQUALITY_TOKENS),
+		) !== [];
 	}
 
 	public static function getNegativeCondition(
