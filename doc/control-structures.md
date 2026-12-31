@@ -126,6 +126,10 @@ $t = $someCondition
 	: $otherwiseThis;
 ```
 
+#### SlevomatCodingStandard.ControlStructures.MultiLineTernaryOperatorIndentation 🔧
+
+Enforces leading placement and exact indentation of `?` and `:` operators in multiline ternary expressions.
+
 #### SlevomatCodingStandard.ControlStructures.JumpStatementsSpacing 🔧
 
 Enforces configurable number of lines around jump statements (continue, return, ...).
