@@ -86,6 +86,25 @@ class EarlyExitSniffTest extends TestCase
 		self::assertNoSniffErrorInFile($report);
 	}
 
+	public function testElseifWithSpaceNoErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/earlyExitElseifWithSpaceNoErrors.php');
+		self::assertNoSniffErrorInFile($report);
+	}
+
+	public function testElseifWithSpaceErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/earlyExitElseifWithSpaceErrors.php');
+
+		self::assertSame(3, $report->getErrorCount());
+
+		self::assertSniffError($report, 8, EarlyExitSniff::CODE_USELESS_ELSE);
+		self::assertSniffError($report, 22, EarlyExitSniff::CODE_USELESS_ELSEIF);
+		self::assertSniffError($report, 39, EarlyExitSniff::CODE_USELESS_ELSE);
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testElseWithoutCurlyBraces(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/earlyExitElseWithoutCurlyBraces.php', [], [EarlyExitSniff::CODE_USELESS_ELSE]);
