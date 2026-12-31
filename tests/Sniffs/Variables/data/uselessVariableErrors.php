@@ -97,3 +97,16 @@ function moreAssignments($object) {
 
 $z = null;
 return $z;
+
+$closure = function () use ($value): int {
+	$value = 1;
+	return $value;
+};
+
+function globalInNestedFunction(): int {
+	$callback = function (): void {
+		global $value;
+	};
+	$value = 1;
+	return $value;
+}

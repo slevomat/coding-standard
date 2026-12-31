@@ -17,7 +17,7 @@ class UselessVariableSniffTest extends TestCase
 	{
 		$report = self::checkFile(__DIR__ . '/data/uselessVariableErrors.php');
 
-		self::assertSame(18, $report->getErrorCount());
+		self::assertSame(20, $report->getErrorCount());
 
 		self::assertSniffError($report, 4, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $a.');
 		self::assertSniffError($report, 9, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $b.');
@@ -37,6 +37,8 @@ class UselessVariableSniffTest extends TestCase
 		self::assertSniffError($report, 89, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $r.');
 		self::assertSniffError($report, 94, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $s.');
 		self::assertSniffError($report, 98, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $z.');
+		self::assertSniffError($report, 102, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $value.');
+		self::assertSniffError($report, 110, UselessVariableSniff::CODE_USELESS_VARIABLE, 'Useless variable $value.');
 
 		self::assertAllFixedInFile($report);
 	}
