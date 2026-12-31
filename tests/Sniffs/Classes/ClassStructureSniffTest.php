@@ -123,6 +123,18 @@ class ClassStructureSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testCommentsErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/classStructureCommentsErrors.php');
+
+		self::assertSame(2, $report->getErrorCount());
+
+		self::assertSniffError($report, 18, ClassStructureSniff::CODE_INCORRECT_GROUP_ORDER);
+		self::assertSniffError($report, 26, ClassStructureSniff::CODE_INCORRECT_GROUP_ORDER);
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testStaticConstructorsErrors(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/classStructureStaticConstructorsErrors.php');

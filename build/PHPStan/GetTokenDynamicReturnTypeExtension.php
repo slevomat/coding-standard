@@ -73,6 +73,7 @@ class GetTokenDynamicReturnTypeExtension implements DynamicMethodReturnTypeExten
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('scope_opener'), $integerType);
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('scope_closer'), $integerType);
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('nested_parenthesis'), new ArrayType($integerType, $integerType));
+			$arrayBuilder->setOffsetValueType(new ConstantStringType('nested_attributes'), new ArrayType($integerType, $integerType));
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('bracket_opener'), $integerType);
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('bracket_closer'), $integerType);
 			$arrayBuilder->setOffsetValueType(new ConstantStringType('comment_opener'), $integerType);
