@@ -55,14 +55,15 @@ class RequireNowdocSniff implements Sniff
 		FixerHelper::replace($phpcsFile, $heredocStartPointer, $nowdocStart);
 
 		foreach ($heredocContentPointers as $heredocContentPointer) {
-			$heredocContent = $tokens[$heredocContentPointer]['content'];
+			// Fixer has original content of heredoc, tokens have tabs replaced with spaces
+			$heredocContent = $phpcsFile->fixer->getTokenContent($heredocContentPointer);
 			$nowdocContent = preg_replace(
 				'~\\\\(\\\\[nrtvef]|\$|\\\\|\\\\[0-7]{1,3}|\\\\x[0-9A-Fa-f]{1,2}|\\\\u\{[0-9A-Fa-f]+\})~',
 				'$1',
 				$heredocContent,
 			);
 
-			FixerHelper::replace($phpcsFile, $heredocContentPointer, $nowdocContent);
+			$phpcsFile->fixer->replaceToken($heredocContentPointer, $nowdocContent);
 		}
 
 		$phpcsFile->fixer->endChangeset();

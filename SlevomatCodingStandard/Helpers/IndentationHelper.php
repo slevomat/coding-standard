@@ -7,8 +7,11 @@ use PHP_CodeSniffer\Ruleset;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Util\IgnoreList;
 use PHP_CodeSniffer\Util\Tokens;
+use function array_key_exists;
 use function array_merge;
 use function array_values;
+use function count;
+use function current;
 use function debug_backtrace;
 use function floor;
 use function get_class;
@@ -18,6 +21,7 @@ use function preg_replace_callback;
 use function rtrim;
 use function str_repeat;
 use function strlen;
+use function strtr;
 use function substr;
 use const DEBUG_BACKTRACE_PROVIDE_OBJECT;
 use const T_ANON_CLASS;
@@ -31,8 +35,6 @@ use const T_COLON;
 use const T_COMMA;
 use const T_DOUBLE_ARROW;
 use const T_ECHO;
-use const T_END_HEREDOC;
-use const T_END_NOWDOC;
 use const T_FN_ARROW;
 use const T_INCLUDE;
 use const T_INCLUDE_ONCE;
@@ -49,8 +51,6 @@ use const T_REQUIRE;
 use const T_REQUIRE_ONCE;
 use const T_RETURN;
 use const T_SEMICOLON;
-use const T_START_HEREDOC;
-use const T_START_NOWDOC;
 use const T_THROW;
 use const T_YIELD;
 use const T_YIELD_FROM;
@@ -113,6 +113,8 @@ class IndentationHelper
 	}
 
 	/**
+	 * Content of strings is kept.
+	 *
 	 * @param list<int> $codePointers
 	 */
 	public static function removeIndentation(File $phpcsFile, array $codePointers, string $defaultIndentation): string
@@ -122,7 +124,6 @@ class IndentationHelper
 		$eolLength = strlen($phpcsFile->eolChar);
 
 		$code = '';
-		$inHeredoc = false;
 
 		$indentation = self::getOneIndentationLevel($phpcsFile);
 		$indentationLength = strlen($indentation);
@@ -131,10 +132,10 @@ class IndentationHelper
 			$content = $tokens[$codePointer]['content'];
 
 			if (
-				!$inHeredoc
-				&& (
-					$no === 0
-					|| substr($tokens[$codePointer - 1]['content'], -$eolLength) === $phpcsFile->eolChar
+				$no === 0
+				|| (
+					substr($tokens[$codePointer - 1]['content'], -$eolLength) === $phpcsFile->eolChar
+					&& !self::isInsideString($phpcsFile, $codePointer)
 				)
 			) {
 				if ($content === $phpcsFile->eolChar) {
@@ -146,18 +147,15 @@ class IndentationHelper
 				}
 			}
 
-			if (in_array($tokens[$codePointer]['code'], [T_START_HEREDOC, T_START_NOWDOC], true)) {
-				$inHeredoc = true;
-			} elseif (in_array($tokens[$codePointer]['code'], [T_END_HEREDOC, T_END_NOWDOC], true)) {
-				$inHeredoc = false;
-			}
-
 			$code .= $content;
 		}
 
 		return rtrim($code);
 	}
 
+	/**
+	 * Strings from the file are kept with their original content.
+	 */
 	public static function convertSpacesToTabs(File $phpcsFile, string $code): string
 	{
 		// @codeCoverageIgnoreStart
@@ -166,12 +164,7 @@ class IndentationHelper
 		}
 		// @codeCoverageIgnoreEnd
 
-		return preg_replace_callback('~^([ ]+)~m', static function (array $matches) use ($phpcsFile): string {
-			$tabsCount = (int) floor(strlen($matches[1]) / $phpcsFile->config->tabWidth);
-			$spacesCountToRemove = $tabsCount * $phpcsFile->config->tabWidth;
-
-			return str_repeat("\t", $tabsCount) . substr($matches[1], $spacesCountToRemove);
-		}, $code);
+		return strtr(self::convertLeadingSpacesToTabs($phpcsFile, $code), self::getStringsChangedByConversion($phpcsFile));
 	}
 
 	public static function reformatOperatorAsLeading(
@@ -315,6 +308,61 @@ class IndentationHelper
 		} while (true);
 
 		return TokenHelper::findNextEffective($phpcsFile, $pointerBeforeExpression + 1);
+	}
+
+	private static function isInsideString(File $phpcsFile, int $pointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		// Every line of string has its own token
+		return in_array($tokens[$pointer]['code'], TokenHelper::STRING_TOKEN_CODES, true)
+			&& in_array($tokens[$pointer - 1]['code'], TokenHelper::STRING_TOKEN_CODES, true);
+	}
+
+	private static function convertLeadingSpacesToTabs(File $phpcsFile, string $code): string
+	{
+		return preg_replace_callback('~^([ ]+)~m', static function (array $matches) use ($phpcsFile): string {
+			$tabsCount = (int) floor(strlen($matches[1]) / $phpcsFile->config->tabWidth);
+			$spacesCountToRemove = $tabsCount * $phpcsFile->config->tabWidth;
+
+			return str_repeat("\t", $tabsCount) . substr($matches[1], $spacesCountToRemove);
+		}, $code);
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function getStringsChangedByConversion(File $phpcsFile): array
+	{
+		$lazyValue = static function () use ($phpcsFile): array {
+			$types = TokenHelper::STRING_TOKEN_CODES;
+			$tokensCount = count($phpcsFile->getTokens());
+			$strings = [];
+
+			$startPointer = TokenHelper::findNext($phpcsFile, $types, 0);
+			while ($startPointer !== null) {
+				$pointerAfter = TokenHelper::findNextExcluding($phpcsFile, $types, $startPointer + 1) ?? $tokensCount;
+
+				$content = $phpcsFile->getTokensAsString($startPointer, $pointerAfter - $startPointer);
+				$originalContent = $phpcsFile->getTokensAsString($startPointer, $pointerAfter - $startPointer, true);
+
+				$strings[self::convertLeadingSpacesToTabs($phpcsFile, $content)][$originalContent] = $originalContent;
+
+				$startPointer = TokenHelper::findNext($phpcsFile, $types, $pointerAfter);
+			}
+
+			$changedStrings = [];
+			foreach ($strings as $convertedContent => $originalContents) {
+				// Different strings with the same converted content cannot be distinguished
+				if (count($originalContents) === 1 && !array_key_exists($convertedContent, $originalContents)) {
+					$changedStrings[$convertedContent] = current($originalContents);
+				}
+			}
+
+			return $changedStrings;
+		};
+
+		return SniffLocalCache::getAndSetIfNotCached($phpcsFile, 'stringsChangedByConversion', $lazyValue);
 	}
 
 }

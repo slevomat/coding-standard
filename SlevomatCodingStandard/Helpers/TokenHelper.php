@@ -3,6 +3,7 @@
 namespace SlevomatCodingStandard\Helpers;
 
 use PHP_CodeSniffer\Files\File;
+use PHP_CodeSniffer\Util\Tokens;
 use function array_key_exists;
 use function count;
 use const T_ABSTRACT;
@@ -129,6 +130,8 @@ class TokenHelper
 		...self::CLASS_TYPE_TOKEN_CODES,
 		T_ANON_CLASS,
 	];
+
+	public const STRING_TOKEN_CODES = Tokens::STRING_TOKENS + Tokens::HEREDOC_TOKENS;
 
 	public const ANNOTATION_TOKEN_CODES = [
 		T_DOC_COMMENT_TAG,

@@ -101,3 +101,16 @@ function ($text) {
 $a = _(
 	'very loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong parameter'
 );
+
+doSomething(
+	'very looooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooong parameter',
+	'First
+
+    third	line
+',
+	<<<'TEXT'
+    First
+
+        third	line
+    TEXT
+);
