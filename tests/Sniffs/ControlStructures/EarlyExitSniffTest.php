@@ -60,6 +60,22 @@ class EarlyExitSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testEmptyBodyErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/earlyExitEmptyBodyErrors.php');
+
+		self::assertSame(6, $report->getErrorCount());
+
+		self::assertSniffError($report, 6, EarlyExitSniff::CODE_EARLY_EXIT_NOT_USED);
+		self::assertSniffError($report, 12, EarlyExitSniff::CODE_EARLY_EXIT_NOT_USED);
+		self::assertSniffError($report, 18, EarlyExitSniff::CODE_EARLY_EXIT_NOT_USED);
+		self::assertSniffError($report, 29, EarlyExitSniff::CODE_USELESS_ELSE);
+		self::assertSniffError($report, 38, EarlyExitSniff::CODE_USELESS_ELSEIF);
+		self::assertSniffError($report, 40, EarlyExitSniff::CODE_USELESS_ELSE);
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testIfWithoutCurlyBraces(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/earlyExitIfWithoutCurlyBraces.php', [], [EarlyExitSniff::CODE_EARLY_EXIT_NOT_USED]);
