@@ -19,3 +19,15 @@ $c = function () {
 $d = function () {
 	return fn () => true;
 };
+
+$e = function () {
+	return;
+};
+
+$f = function (): void {
+	return /* nothing */;
+};
+
+$g = function () {
+	return ?><?php
+};
