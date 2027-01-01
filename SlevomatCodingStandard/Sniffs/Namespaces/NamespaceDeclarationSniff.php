@@ -108,26 +108,43 @@ class NamespaceDeclarationSniff implements Sniff
 
 	private function checkDisallowedBracketedSyntax(File $phpcsFile, int $namespacePointer): void
 	{
+		if (TokenHelper::findPrevious($phpcsFile, T_NAMESPACE, $namespacePointer - 1) !== null) {
+			// All namespaces are checked together with the first one
+			return;
+		}
+
 		$tokens = $phpcsFile->getTokens();
 
-		if (!array_key_exists('scope_opener', $tokens[$namespacePointer])) {
-			return;
+		$bracketedNamespacePointers = [];
+		foreach (TokenHelper::findNextAll($phpcsFile, T_NAMESPACE, $namespacePointer) as $pointer) {
+			if (!array_key_exists('scope_opener', $tokens[$pointer])) {
+				continue;
+			}
+
+			if (TokenHelper::findNextEffective($phpcsFile, $pointer + 1) === $tokens[$pointer]['scope_opener']) {
+				// Global namespace requires bracketed syntax and both syntaxes cannot be combined in one file
+				return;
+			}
+
+			$bracketedNamespacePointers[] = $pointer;
 		}
 
-		$fix = $phpcsFile->addFixableError(
-			'Bracketed syntax for namespaces is disallowed.',
-			$namespacePointer,
-			self::CODE_DISALLOWED_BRACKETED_SYNTAX,
-		);
+		foreach ($bracketedNamespacePointers as $pointer) {
+			$fix = $phpcsFile->addFixableError(
+				'Bracketed syntax for namespaces is disallowed.',
+				$pointer,
+				self::CODE_DISALLOWED_BRACKETED_SYNTAX,
+			);
 
-		if (!$fix) {
-			return;
+			if (!$fix) {
+				continue;
+			}
+
+			$phpcsFile->fixer->beginChangeset();
+			FixerHelper::replace($phpcsFile, $tokens[$pointer]['scope_opener'], ';');
+			FixerHelper::replace($phpcsFile, $tokens[$pointer]['scope_closer'], '');
+			$phpcsFile->fixer->endChangeset();
 		}
-
-		$phpcsFile->fixer->beginChangeset();
-		FixerHelper::replace($phpcsFile, $tokens[$namespacePointer]['scope_opener'], ';');
-		FixerHelper::replace($phpcsFile, $tokens[$namespacePointer]['scope_closer'], '');
-		$phpcsFile->fixer->endChangeset();
 	}
 
 }
