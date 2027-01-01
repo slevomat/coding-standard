@@ -201,3 +201,31 @@ function assignmentAfterAssignment() {
 	doSomething($qq = $q = 0);
 	return $q;
 }
+
+function closureUseByReference() {
+	$x = 1;
+	return function (int $y) use (&$x): int {
+		$x += $y;
+		return $x;
+	};
+}
+
+function closureUseByReferenceAssign() {
+	$x = 1;
+	return function () use (&$x): int {
+		$x = 2;
+		return $x;
+	};
+}
+
+function globalVariable() {
+	global $globalVar;
+	$globalVar += 1;
+	return $globalVar;
+}
+
+function globalVariableMultiple() {
+	global $firstGlobal, $secondGlobal;
+	$secondGlobal = 'updated';
+	return $secondGlobal;
+}

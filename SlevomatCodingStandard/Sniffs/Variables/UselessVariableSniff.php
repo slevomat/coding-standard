@@ -26,6 +26,7 @@ use const T_ELSEIF;
 use const T_EQUAL;
 use const T_FOR;
 use const T_FOREACH;
+use const T_GLOBAL;
 use const T_IF;
 use const T_MINUS_EQUAL;
 use const T_MOD_EQUAL;
@@ -42,6 +43,7 @@ use const T_SR_EQUAL;
 use const T_STATIC;
 use const T_STRING;
 use const T_SWITCH;
+use const T_USE;
 use const T_VARIABLE;
 use const T_WHILE;
 use const T_XOR_EQUAL;
@@ -90,6 +92,14 @@ class UselessVariableSniff implements Sniff
 			}
 
 			if ($this->isFunctionParameter($phpcsFile, $functionPointer, $variableName)) {
+				return;
+			}
+
+			if ($this->isClosureUseByReference($phpcsFile, $functionPointer, $variableName)) {
+				return;
+			}
+
+			if ($this->isGlobalVariable($phpcsFile, $functionPointer, $variablePointer, $variableName)) {
 				return;
 			}
 		}
@@ -319,6 +329,61 @@ class UselessVariableSniff implements Sniff
 			}
 
 			return true;
+		}
+
+		return false;
+	}
+
+	private function isClosureUseByReference(File $phpcsFile, int $functionPointer, string $variableName): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		$usePointer = TokenHelper::findNextEffective(
+			$phpcsFile,
+			$tokens[$functionPointer]['parenthesis_closer'] + 1,
+			$tokens[$functionPointer]['scope_opener'],
+		);
+		if ($usePointer === null || $tokens[$usePointer]['code'] !== T_USE) {
+			return false;
+		}
+
+		/** @var int $useParenthesisOpener */
+		$useParenthesisOpener = TokenHelper::findNextEffective($phpcsFile, $usePointer + 1);
+		$useParenthesisCloser = $tokens[$useParenthesisOpener]['parenthesis_closer'];
+
+		for ($i = $useParenthesisOpener + 1; $i < $useParenthesisCloser; $i++) {
+			if ($tokens[$i]['code'] !== T_VARIABLE || $tokens[$i]['content'] !== $variableName) {
+				continue;
+			}
+
+			$previousPointer = TokenHelper::findPreviousEffective($phpcsFile, $i - 1);
+			if ($tokens[$previousPointer]['code'] === T_BITWISE_AND) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private function isGlobalVariable(File $phpcsFile, int $functionPointer, int $variablePointer, string $variableName): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+
+		for ($i = $tokens[$functionPointer]['scope_opener'] + 1; $i < $variablePointer; $i++) {
+			if ($tokens[$i]['code'] !== T_GLOBAL) {
+				continue;
+			}
+
+			if ($this->findFunctionPointer($phpcsFile, $i) !== $functionPointer) {
+				continue;
+			}
+
+			$semicolonPointer = $this->findSemicolon($phpcsFile, $i);
+			for ($j = $i + 1; $j < $semicolonPointer; $j++) {
+				if ($tokens[$j]['code'] === T_VARIABLE && $tokens[$j]['content'] === $variableName) {
+					return true;
+				}
+			}
 		}
 
 		return false;
