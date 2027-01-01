@@ -9,15 +9,10 @@ use SlevomatCodingStandard\Helpers\IndentationHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TernaryOperatorHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
-use function in_array;
 use function strlen;
-use function substr;
 use const T_INLINE_ELSE;
 use const T_INLINE_THEN;
-use const T_OPEN_TAG;
-use const T_OPEN_TAG_WITH_ECHO;
 use const T_SEMICOLON;
-use const T_WHITESPACE;
 
 class RequireMultiLineTernaryOperatorSniff implements Sniff
 {
@@ -67,9 +62,9 @@ class RequireMultiLineTernaryOperatorSniff implements Sniff
 			return;
 		}
 
-		$endOfLineBeforeInlineThenPointer = $this->getEndOfLineBefore($phpcsFile, $inlineThenPointer);
+		$firstPointerOnLine = TokenHelper::findFirstTokenOnLine($phpcsFile, $inlineThenPointer);
 
-		$actualLineLength = strlen(TokenHelper::getContent($phpcsFile, $endOfLineBeforeInlineThenPointer + 1, $pointerAfterInlineElseEnd));
+		$actualLineLength = strlen(TokenHelper::getContent($phpcsFile, $firstPointerOnLine, $pointerAfterInlineElseEnd));
 
 		if ($actualLineLength <= $this->lineLengthLimit) {
 			return;
@@ -94,7 +89,7 @@ class RequireMultiLineTernaryOperatorSniff implements Sniff
 			return;
 		}
 
-		$indentation = $this->getIndentation($phpcsFile, $endOfLineBeforeInlineThenPointer);
+		$indentation = $this->getIndentation($phpcsFile, $firstPointerOnLine);
 		$pointerBeforeInlineThen = TokenHelper::findPreviousEffective($phpcsFile, $inlineThenPointer - 1);
 		$pointerBeforeInlineElse = TokenHelper::findPreviousEffective($phpcsFile, $inlineElsePointer - 1);
 
@@ -108,47 +103,10 @@ class RequireMultiLineTernaryOperatorSniff implements Sniff
 		$phpcsFile->fixer->endChangeset();
 	}
 
-	private function getEndOfLineBefore(File $phpcsFile, int $pointer): int
+	private function getIndentation(File $phpcsFile, int $firstPointerOnLine): string
 	{
-		$tokens = $phpcsFile->getTokens();
-
-		$endOfLineBefore = null;
-
-		$startPointer = $pointer - 1;
-		while (true) {
-			$possibleEndOfLinePointer = TokenHelper::findPrevious(
-				$phpcsFile,
-				[T_WHITESPACE, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, ...TokenHelper::INLINE_COMMENT_TOKEN_CODES],
-				$startPointer,
-			);
-			if (
-				$tokens[$possibleEndOfLinePointer]['code'] === T_WHITESPACE
-				&& $tokens[$possibleEndOfLinePointer]['content'] === $phpcsFile->eolChar
-			) {
-				$endOfLineBefore = $possibleEndOfLinePointer;
-				break;
-			}
-
-			if (
-				in_array($tokens[$possibleEndOfLinePointer]['code'], TokenHelper::INLINE_COMMENT_TOKEN_CODES, true)
-				&& substr($tokens[$possibleEndOfLinePointer]['content'], -1) === $phpcsFile->eolChar
-			) {
-				$endOfLineBefore = $possibleEndOfLinePointer;
-				break;
-			}
-
-			$startPointer = $possibleEndOfLinePointer - 1;
-		}
-
-		/** @var int $endOfLineBefore */
-		$endOfLineBefore = $endOfLineBefore;
-		return $endOfLineBefore;
-	}
-
-	private function getIndentation(File $phpcsFile, int $endOfLinePointer): string
-	{
-		$pointerAfterWhitespace = TokenHelper::findNextNonWhitespace($phpcsFile, $endOfLinePointer + 1);
-		$actualIndentation = TokenHelper::getContent($phpcsFile, $endOfLinePointer + 1, $pointerAfterWhitespace - 1);
+		$pointerAfterWhitespace = TokenHelper::findNextNonWhitespace($phpcsFile, $firstPointerOnLine);
+		$actualIndentation = TokenHelper::getContent($phpcsFile, $firstPointerOnLine, $pointerAfterWhitespace - 1);
 
 		return IndentationHelper::addIndentation($phpcsFile, $actualIndentation);
 	}
