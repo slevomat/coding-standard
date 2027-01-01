@@ -9,7 +9,9 @@ use SlevomatCodingStandard\Helpers\ScopeHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
 use function count;
+use function in_array;
 use const T_BITWISE_AND;
+use const T_CLOSE_TAG;
 use const T_CLOSURE;
 use const T_FN;
 use const T_RETURN;
@@ -48,6 +50,11 @@ class RequireArrowFunctionSniff implements Sniff
 
 		$returnPointer = TokenHelper::findNextEffective($phpcsFile, $tokens[$closurePointer]['scope_opener'] + 1);
 		if ($tokens[$returnPointer]['code'] !== T_RETURN) {
+			return;
+		}
+
+		$effectivePointerAfterReturn = TokenHelper::findNextEffective($phpcsFile, $returnPointer + 1);
+		if (in_array($tokens[$effectivePointerAfterReturn]['code'], [T_SEMICOLON, T_CLOSE_TAG], true)) {
 			return;
 		}
 
