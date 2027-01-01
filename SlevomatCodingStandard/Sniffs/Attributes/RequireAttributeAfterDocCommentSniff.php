@@ -5,8 +5,11 @@ namespace SlevomatCodingStandard\Sniffs\Attributes;
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
 use SlevomatCodingStandard\Helpers\AttributeHelper;
+use SlevomatCodingStandard\Helpers\CommentHelper;
 use SlevomatCodingStandard\Helpers\FixerHelper;
+use SlevomatCodingStandard\Helpers\IndentationHelper;
 use SlevomatCodingStandard\Helpers\TokenHelper;
+use function strpos;
 use const T_ATTRIBUTE;
 use const T_ATTRIBUTE_END;
 use const T_DOC_COMMENT_OPEN_TAG;
@@ -43,10 +46,6 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			return;
 		}
 
-		$docCommentStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $docCommentOpenerPointer);
-		$docCommentEndPointer = TokenHelper::findLastTokenOnLine($phpcsFile, $tokens[$docCommentOpenerPointer]['comment_closer']);
-		$docComment = TokenHelper::getContent($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
-
 		$firstAttributeOpenerPointer = $attributeOpenerPointer;
 		do {
 			$nonWhitespacePointerBefore = TokenHelper::findPreviousNonWhitespace($phpcsFile, $firstAttributeOpenerPointer - 1);
@@ -58,8 +57,6 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			$firstAttributeOpenerPointer = $tokens[$nonWhitespacePointerBefore]['attribute_opener'];
 		} while (true);
 
-		$attributeStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $firstAttributeOpenerPointer);
-
 		$fix = $phpcsFile->addFixableError(
 			'Attribute should be placed after documentation comment.',
 			$attributeOpenerPointer,
@@ -70,11 +67,58 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			return;
 		}
 
+		$docCommentCloserPointer = $tokens[$docCommentOpenerPointer]['comment_closer'];
+		$docCommentStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $docCommentOpenerPointer);
+		$docCommentEndPointer = TokenHelper::findLastTokenOnLine($phpcsFile, $docCommentCloserPointer);
+		$attributeStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $firstAttributeOpenerPointer);
+		$nextNonWhitespacePointer = TokenHelper::findNextNonWhitespace($phpcsFile, $docCommentCloserPointer + 1)
+			?? TokenHelper::getLastTokenPointer($phpcsFile) + 1;
+		$firstNonWhitespaceOnDocCommentLine = TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $docCommentOpenerPointer);
+		$docCommentStartsLine = $firstNonWhitespaceOnDocCommentLine === $docCommentOpenerPointer;
+		$docCommentEndsLine = $nextNonWhitespacePointer > $docCommentEndPointer;
+		$lastTrailingCommentPointer = TokenHelper::findPreviousNonWhitespace($phpcsFile, $docCommentEndPointer, $docCommentCloserPointer);
+		$hasTrailingComment = $lastTrailingCommentPointer !== null
+			&& TokenHelper::findNextExcluding(
+				$phpcsFile,
+				[T_WHITESPACE, ...TokenHelper::INLINE_COMMENT_TOKEN_CODES],
+				$nextNonWhitespacePointer,
+				$docCommentEndPointer + 1,
+			) === null
+			&& (CommentHelper::isLineComment($phpcsFile, $lastTrailingCommentPointer)
+				|| strpos($tokens[$lastTrailingCommentPointer]['content'], '*/', 2) !== false);
+		$docCommentOccupiesWholeLine = $docCommentStartsLine && ($docCommentEndsLine || $hasTrailingComment);
+		$attributeStartsLine = TokenHelper::findNextNonWhitespace($phpcsFile, $attributeStartPointer) === $firstAttributeOpenerPointer;
+
 		$phpcsFile->fixer->beginChangeset();
 
-		FixerHelper::addBefore($phpcsFile, $attributeStartPointer, $docComment);
-
-		FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+		if ($docCommentOccupiesWholeLine && $attributeStartsLine) {
+			$docComment = TokenHelper::getContent($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+			FixerHelper::addBefore($phpcsFile, $attributeStartPointer, $docComment);
+			FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+		} elseif ($hasTrailingComment) {
+			$docComment = TokenHelper::getContent($phpcsFile, $docCommentOpenerPointer, $docCommentEndPointer);
+			$indentation = IndentationHelper::getIndentation($phpcsFile, $firstNonWhitespaceOnDocCommentLine);
+			FixerHelper::addBefore($phpcsFile, $firstAttributeOpenerPointer, $docComment . $indentation);
+			if ($docCommentStartsLine) {
+				FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+			} else {
+				/** @var int $previousNonWhitespacePointer */
+				$previousNonWhitespacePointer = TokenHelper::findPreviousNonWhitespace($phpcsFile, $docCommentOpenerPointer - 1);
+				FixerHelper::change($phpcsFile, $previousNonWhitespacePointer + 1, $docCommentEndPointer, $phpcsFile->eolChar);
+			}
+		} else {
+			$docComment = TokenHelper::getContent($phpcsFile, $docCommentOpenerPointer, $docCommentCloserPointer);
+			FixerHelper::addBefore($phpcsFile, $firstAttributeOpenerPointer, $docComment . ' ');
+			if (!$docCommentEndsLine) {
+				FixerHelper::removeBetween($phpcsFile, $docCommentOpenerPointer - 1, $nextNonWhitespacePointer);
+			} elseif ($docCommentStartsLine) {
+				FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+			} else {
+				/** @var int $previousNonWhitespacePointer */
+				$previousNonWhitespacePointer = TokenHelper::findPreviousNonWhitespace($phpcsFile, $docCommentOpenerPointer - 1);
+				FixerHelper::removeBetween($phpcsFile, $previousNonWhitespacePointer, $docCommentCloserPointer + 1);
+			}
+		}
 
 		$phpcsFile->fixer->endChangeset();
 	}
