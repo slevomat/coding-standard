@@ -66,6 +66,24 @@ class RequireAttributeAfterDocCommentSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testLiveCodingErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireAttributeAfterDocCommentLiveCodingErrors.php');
+
+		self::assertSame(1, $report->getErrorCount());
+		self::assertSniffError($report, 3, RequireAttributeAfterDocCommentSniff::CODE_ATTRIBUTE_BEFORE_DOC_COMMENT);
+
+		// Run one fixer pass because the resulting attribute is still at the end of an unfinished file.
+		$report->disableCaching();
+		$report->fixer->enabled = true;
+		$report->process();
+
+		self::assertStringEqualsFile(
+			__DIR__ . '/data/requireAttributeAfterDocCommentLiveCodingErrors.fixed.php',
+			$report->fixer->getContents(),
+		);
+	}
+
 	public function testInvalidAttributePriorPhp80(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireAttributeAfterDocCommentInvalidAttribute.php');
