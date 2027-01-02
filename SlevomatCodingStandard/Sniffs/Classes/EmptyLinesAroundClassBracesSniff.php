@@ -43,6 +43,17 @@ class EmptyLinesAroundClassBracesSniff implements Sniff
 		$this->linesCountAfterOpeningBrace = SniffSettingsHelper::normalizeInteger($this->linesCountAfterOpeningBrace);
 		$this->linesCountBeforeClosingBrace = SniffSettingsHelper::normalizeInteger($this->linesCountBeforeClosingBrace);
 
+		$tokens = $phpcsFile->getTokens();
+		$openerPointer = $tokens[$stackPointer]['scope_opener'];
+		$closerPointer = $tokens[$stackPointer]['scope_closer'];
+
+		if (
+			$tokens[$openerPointer]['line'] === $tokens[$closerPointer]['line']
+			&& TokenHelper::findNextNonWhitespace($phpcsFile, $openerPointer + 1, $closerPointer) === null
+		) {
+			return;
+		}
+
 		$this->processOpeningBrace($phpcsFile, $stackPointer);
 		$this->processClosingBrace($phpcsFile, $stackPointer);
 	}
