@@ -13,6 +13,12 @@ class EmptyLinesAroundClassBracesSniffTest extends TestCase
 		self::assertNoSniffErrorInFile($report);
 	}
 
+	public function testSingleLineEmptyClassNoErrors(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/classBracesSingleLineEmptyClass.php');
+		self::assertNoSniffErrorInFile($report);
+	}
+
 	public function testNoEmptyLineAfterOpeningBrace(): void
 	{
 		$report = self::checkFile(

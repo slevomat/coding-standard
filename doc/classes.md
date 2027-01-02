@@ -277,6 +277,14 @@ Sniff provides the following settings:
 
 Requires `self` for local reference.
 
+#### SlevomatCodingStandard.Classes.RequireSingleLineEmptyClassBody 🔧
+
+Enforces formatting for empty class, anonymous class, interface, trait, and enum declarations with no additional declarations or comments. The body must be abbreviated as `{}` and placed on the same line as the previous symbol, separated by a single space.
+
+```php
+class MyException extends \RuntimeException {}
+```
+
 #### SlevomatCodingStandard.Classes.RequireSingleLineMethodSignature 🔧
 
 Enforces method signature to be on a single line.
