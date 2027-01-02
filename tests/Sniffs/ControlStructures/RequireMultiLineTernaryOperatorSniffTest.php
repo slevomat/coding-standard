@@ -33,6 +33,20 @@ class RequireMultiLineTernaryOperatorSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testErrorsOnFirstLineAndInTemplate(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireMultiLineTernaryOperatorFirstLineErrors.php', [
+			'lineLengthLimit' => 80,
+		]);
+
+		self::assertSame(2, $report->getErrorCount());
+
+		self::assertSniffError($report, 1, RequireMultiLineTernaryOperatorSniff::CODE_MULTI_LINE_TERNARY_OPERATOR_NOT_USED);
+		self::assertSniffError($report, 4, RequireMultiLineTernaryOperatorSniff::CODE_MULTI_LINE_TERNARY_OPERATOR_NOT_USED);
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testNoErrorRecurrence(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireMultiLineTernaryOperatorCloseTagNoNewline.php', [

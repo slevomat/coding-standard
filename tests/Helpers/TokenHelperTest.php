@@ -208,6 +208,16 @@ class TokenHelperTest extends TestCase
 		self::assertSame($openTagPointer, TokenHelper::findFirstTokenOnLine($phpcsFile, $openTagPointer));
 	}
 
+	public function testFindFirstTokenOnLineForFirstLine(): void
+	{
+		$phpcsFile = $this->getCodeSnifferFile(
+			__DIR__ . '/../Sniffs/ControlStructures/data/requireMultiLineTernaryOperatorFirstLineErrors.php',
+		);
+		$variablePointer = TokenHelper::findNext($phpcsFile, T_VARIABLE, 0);
+		self::assertTokenPointer(T_VARIABLE, 1, $phpcsFile, $variablePointer);
+		self::assertSame(0, TokenHelper::findFirstTokenOnLine($phpcsFile, $variablePointer));
+	}
+
 	public function testFindFirstTokenOnNextLine(): void
 	{
 		$phpcsFile = $this->getCodeSnifferFile(__DIR__ . '/data/sampleTwo.php');
